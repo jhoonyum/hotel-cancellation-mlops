@@ -12,6 +12,7 @@ One MLflow run per candidate records:
 
 Usage:
     python -m src.training.train                         # tracks to ./mlflow.db, artifacts in ./mlruns/
+    python -m src.training.train --register              # ... and promote the best run (registry.py)
     mlflow ui --backend-store-uri sqlite:///mlflow.db    # browse the runs at http://127.0.0.1:5000
 """
 
@@ -32,6 +33,13 @@ from src.data.splits import PROCESSED_DIR, REPO_ROOT, load_design_data
 from src.ingestion.download import sha256_of
 from src.training.evaluate import confusion, evaluate
 from src.training.models import make_model
+from src.training.registry import (
+    BUMPS,
+    CHAMPION,
+    MODEL_NAME,
+    promote_if_better,
+    select_best,
+)
 
 EXPERIMENT = "hotel-cancellation"
 COST_RATIO = 2.0  # a false positive costs 2 empty rooms (docs/stage1_decisions.md, section 3)
@@ -131,7 +139,13 @@ def train_all(
                 skops_trusted_types=SKOPS_TRUSTED_TYPES,
             )
         results.append(
-            {"candidate": name, "run_id": run.info.run_id, "model_uri": info.model_uri, **metrics}
+            {
+                "candidate": name,
+                "run_id": run.info.run_id,
+                "model_uri": info.model_uri,
+                "cost_ratio": r,
+                **metrics,
+            }
         )
     return results
 
@@ -157,6 +171,14 @@ def _git(*args: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tracking-uri", default=DEFAULT_TRACKING_URI)
+    parser.add_argument(
+        "--register",
+        action="store_true",
+        help="register the best run as champion if it beats the current champion",
+    )
+    parser.add_argument(
+        "--bump", choices=BUMPS, default="minor", help="semver part to raise when registering"
+    )
     args = parser.parse_args()
     local = args.tracking_uri == DEFAULT_TRACKING_URI
     results = train_all(
@@ -174,6 +196,18 @@ def main() -> None:
             f"{m['cost_per_1000']:9.1f} {prec:>6s} {m['recall']:6.3f}"
         )
     print(f"flag nothing: {results[0]['cost_per_1000_flag_nothing']:.1f} per 1,000 bookings")
+
+    if args.register:
+        best = select_best(results)
+        version = promote_if_better(best, args.tracking_uri, bump=args.bump)
+        if version is None:
+            print(f"{best['candidate']} does not beat the current {CHAMPION}; registry unchanged")
+        else:
+            print(
+                f"registered {MODEL_NAME} version {version.version} "
+                f"(semver {version.tags['semver']}, threshold {version.tags['threshold']}) "
+                f"as {CHAMPION}"
+            )
 
 
 if __name__ == "__main__":
