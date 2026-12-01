@@ -1,0 +1,6 @@
+# Allowlist: send the Docker daemon only what the API image needs. Everything else
+# (data/, mlflow.db, mlruns/, .venv/, .git/, local files) stays out of the build context.
+*
+!requirements.txt
+!src/
+**/__pycache__

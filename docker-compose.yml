@@ -1,0 +1,53 @@
+# Local deployment: the MLflow tracking server and model registry, and the prediction API.
+#
+#   docker compose up -d mlflow             # 1. registry, UI at http://localhost:5000
+#   python -m src.training.train --register --tracking-uri http://localhost:5000
+#                                           # 2. train on your machine, register a champion
+#   docker compose up -d --build api        # 3. serve it, docs at http://localhost:8000/docs
+#
+# The API refuses to start while the registry has no champion (src/serving/app.py), so run
+# step 2 before step 3 on a fresh volume. After registering a new champion, restart the API:
+#   docker compose restart api
+#
+# `docker compose down` keeps the registry (volume mlflow-data); `down -v` deletes it.
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0  # same version as requirements.txt
+    # Runs and registry in SQLite, model files under /mlflow/artifacts; both on the volume.
+    # Artifacts are served through this server (MLflow's default), so clients upload and
+    # download models over HTTP and need no access to the volume.
+    # --allowed-hosts: MLflow accepts only localhost and private-IP Host headers by default;
+    # the API reaches this server by its service name, mlflow.
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --allowed-hosts localhost:*,127.0.0.1:*,mlflow:*
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: hotel-cancellation-api
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "8000:8000"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+volumes:
+  mlflow-data:

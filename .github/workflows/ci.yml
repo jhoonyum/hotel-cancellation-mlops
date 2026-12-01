@@ -18,3 +18,12 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+
+  # The API image must build and import. It is not started: CI has no registry or champion.
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker build -f docker/Dockerfile -t hotel-cancellation-api .
+      - run: docker run --rm hotel-cancellation-api python -c "import src.serving.app"
