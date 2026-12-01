@@ -18,7 +18,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
 | Orchestration, model registry | not started |
 | Containerized API | not started |
-| Monitoring and drift simulation | not started |
+| Monitoring and drift simulation | in progress: offline drift report with a calibrated alert, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
@@ -51,6 +51,7 @@ python -m src.eda.run_eda               # docs/eda_results.json and docs/figures
 python -m src.eda.decision_analysis     # docs/decision_results.json and fig7 (about 15 s)
 python -m src.training.train           # baselines, one MLflow run each (mlflow.db, mlruns/)
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
+python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
 pytest -q && ruff check .
 ```
 
@@ -70,20 +71,22 @@ src/eda/         run_eda.py           EDA, drift check, exploratory baselines, f
 src/training/    models.py            model recipes: one sklearn Pipeline (preprocessing + model)
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
+src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
+                 calibrate.py         picks the drift threshold and alert share on clean validation data
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
 .github/workflows/ci.yml              ruff and pytest on Python 3.12
 ```
 
 Planned (added as the stages land): `flows/` (orchestration), `src/serving`,
-`src/monitoring`, `docker/`, `scripts/` (drift simulation).
+`docker/`, `scripts/` (drift simulation).
 
 ## Team and contributions
 
 | Member | GitHub | Contribution |
 |---|---|---|
 | Hoon | jhoonyum | to be filled in |
-| to be added | | to be filled in |
+| Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, calibration |
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 
