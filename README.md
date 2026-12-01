@@ -86,7 +86,7 @@ Planned (added as the stages land): `flows/` (orchestration), `src/serving`,
 | Member | GitHub | Contribution |
 |---|---|---|
 | Hoon | jhoonyum | to be filled in |
-| to be added | | to be filled in |
+| Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, calibration |
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 
