@@ -29,9 +29,9 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | 2c | Finalized model in a registry with semantic versioning | todo | Planned: MLflow Model Registry |
 | 3a | Package the registered model and deploy (Docker with FastAPI, Flask or BentoML) | todo | Planned: FastAPI and Docker |
 | 3b | Accept test inputs and return real-time predictions | todo | |
-| 4a | Monitoring framework or dashboard for data and model performance | partial | Offline Evidently drift report on the model inputs (`src/monitoring/drift.py`) with an alert calibrated on clean validation data: threshold 0.2, alert at 33% of columns (`docs/drift_monitoring.md`). Model performance monitoring and a dashboard todo |
+| 4a | Monitoring framework or dashboard for data and model performance | partial | Offline Evidently drift report on the model inputs (`src/monitoring/drift.py`) and input quality checks (`src/monitoring/quality.py`), with alerts calibrated on clean validation data: drift threshold 0.2, alert at 33% of columns or one column at 0.75, quality tolerance 0.2% of rows (`docs/drift_monitoring.md`, `docs/stress_test.md`). Model performance monitoring and a dashboard todo |
 | 4b | Baseline validation: pass the clean test dataset through the deployed API and compare with the monitoring baseline | todo | Needs the holdout test file and the deployed API |
-| 5 | Stress test: corrupt the test data (out-of-bounds values, swapped columns, schema changes), send it to the deployed model, document how monitoring alerts | todo | |
+| 5 | Stress test: corrupt the test data (out-of-bounds values, swapped columns, schema changes), send it to the deployed model, document how monitoring alerts | partial | Dry run on validation data: 15 corruption scenarios, all caught, clean control silent (`docs/stress_test.md`, `fig8`). Corrupting the test split and sending it to the deployed API waits for the API |
 
 ## 3. Deliverables
 
@@ -45,7 +45,7 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | Slides: system architecture diagram (training and deployment) | todo | |
 | Slides: experiment tracking dashboard showing algorithm selection | todo | |
 | Slides: deployment and monitoring demo or screenshots | todo | |
-| Slides: drift analysis, visual evidence of monitoring reacting to corrupted data | todo | `fig5` shows the clean-data baseline only |
+| Slides: drift analysis, visual evidence of monitoring reacting to corrupted data | partial | `fig5` (clean-data baseline) and `fig8` (which rule fires on each corruption, validation dry run) |
 | Slides: visible link to the repository | todo | Repository is public; add the link to the slides |
 
 ## 4. Grading list (each item 5 points)
@@ -56,7 +56,7 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | b. Data ingestion and baselines | ingestion, isolated split and exploratory baselines done; formal tracked baselines todo |
 | c. Pipeline automation and experiment tracking | todo |
 | d. Containerization and deployment | todo |
-| e. Monitoring and drift engineering | clean-data drift calibration and offline drift report done; serving-side monitoring and simulation todo |
+| e. Monitoring and drift engineering | clean-data calibration, offline drift report, quality checks and stress test dry run done; serving-side monitoring and the run against the API todo |
 | f. GitHub usage and repository structure | in progress: pull requests, CI, tests, modular `src/` |
 | g. Challenges and future work | first list in `docs/eda_findings.md`, sections 8 and 9 (column timing, duplicates, alert calibration, label delay) |
 | h. Presentation and team collaboration | todo |

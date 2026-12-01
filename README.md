@@ -18,7 +18,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
 | Orchestration, model registry | not started |
 | Containerized API | not started |
-| Monitoring and drift simulation | in progress: offline drift report with a calibrated alert, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) |
+| Monitoring and drift simulation | in progress: offline drift report and input quality checks with calibrated alerts, stress test dry run on validation, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) and [`docs/stress_test.md`](docs/stress_test.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
@@ -52,6 +52,7 @@ python -m src.eda.decision_analysis     # docs/decision_results.json and fig7 (a
 python -m src.training.train           # baselines, one MLflow run each (mlflow.db, mlruns/)
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
 python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
+python -m src.monitoring.simulate      # docs/stress_test_results.json and fig8 (about 1 min)
 pytest -q && ruff check .
 ```
 
@@ -72,7 +73,11 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
 src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
-                 calibrate.py         picks the drift threshold and alert share on clean validation data
+                 quality.py           input checks against a train profile (schema, ranges, categories)
+                 monitor.py           one batch check: quality first, then drift
+                 calibrate.py         picks every alert level on clean validation data
+                 corruptions.py       corruption scenarios for the stress test
+                 simulate.py          stress test dry run on validation data
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
 .github/workflows/ci.yml              ruff and pytest on Python 3.12

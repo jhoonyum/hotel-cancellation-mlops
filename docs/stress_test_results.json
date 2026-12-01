@@ -1,0 +1,415 @@
+{
+  "clean validation (control)": {
+    "kind": "control",
+    "alert": false,
+    "layers": [],
+    "drift_skipped": false,
+    "quality_issues": [],
+    "severe_columns": [],
+    "drifted_columns": [
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "lead_time": 0.383,
+      "adr": 0.361
+    }
+  },
+  "adr in cents (x100), 5% of rows": {
+    "kind": "out of bounds",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "adr",
+        "check": "out_of_range",
+        "share": 0.0412,
+        "detail": "reference range [0, 5400], batch range [-6.38, 23400]"
+      }
+    ],
+    "severe_columns": [
+      "adr"
+    ],
+    "drifted_columns": [
+      "adr",
+      "lead_time"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "adr": 8.231,
+      "lead_time": 0.383
+    }
+  },
+  "adr in cents (x100), all rows": {
+    "kind": "out of bounds",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "adr",
+        "check": "out_of_range",
+        "share": 0.7982,
+        "detail": "reference range [0, 5400], batch range [-638, 28420]"
+      }
+    ],
+    "severe_columns": [
+      "adr"
+    ],
+    "drifted_columns": [
+      "adr",
+      "lead_time"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "adr": 159.592,
+      "lead_time": 0.383
+    }
+  },
+  "lead_time in hours (x24), all rows": {
+    "kind": "out of bounds",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "lead_time",
+        "check": "out_of_range",
+        "share": 0.5359,
+        "detail": "reference range [0, 737], batch range [0, 15096]"
+      }
+    ],
+    "severe_columns": [
+      "lead_time"
+    ],
+    "drifted_columns": [
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "lead_time": 13.858,
+      "adr": 0.361
+    }
+  },
+  "negative adults, 5% of rows": {
+    "kind": "out of bounds",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "adults",
+        "check": "out_of_range",
+        "share": 0.0498,
+        "detail": "reference range [0, 55], batch range [-3, 4]"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [
+      "adults",
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.2,
+    "top_scores": {
+      "adults": 0.401,
+      "lead_time": 0.383,
+      "adr": 0.361
+    }
+  },
+  "swap weekend and week nights": {
+    "kind": "swapped columns",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "stays_in_weekend_nights",
+        "check": "out_of_range",
+        "share": 0.0023,
+        "detail": "reference range [0, 19], batch range [0, 40]"
+      }
+    ],
+    "severe_columns": [
+      "stays_in_weekend_nights",
+      "stays_in_week_nights"
+    ],
+    "drifted_columns": [
+      "stays_in_weekend_nights",
+      "stays_in_week_nights",
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.2667,
+    "top_scores": {
+      "stays_in_weekend_nights": 1.564,
+      "stays_in_week_nights": 0.843,
+      "lead_time": 0.383
+    }
+  },
+  "swap lead_time and adr": {
+    "kind": "swapped columns",
+    "alert": true,
+    "layers": [
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [],
+    "severe_columns": [
+      "adr"
+    ],
+    "drifted_columns": [
+      "adr",
+      "lead_time"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "adr": 1.026,
+      "lead_time": 0.544
+    }
+  },
+  "swap market_segment and distribution_channel": {
+    "kind": "swapped columns",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "market_segment",
+        "check": "unseen_category",
+        "share": 0.781,
+        "detail": "e.g. 'TA/TO', 'GDS'"
+      },
+      {
+        "column": "distribution_channel",
+        "check": "unseen_category",
+        "share": 0.8147,
+        "detail": "e.g. 'Online TA', 'Offline TA/TO', 'Complementary'"
+      }
+    ],
+    "severe_columns": [
+      "market_segment",
+      "distribution_channel"
+    ],
+    "drifted_columns": [
+      "market_segment",
+      "distribution_channel",
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.2667,
+    "top_scores": {
+      "market_segment": 0.754,
+      "distribution_channel": 0.752,
+      "lead_time": 0.383
+    }
+  },
+  "swap adults and children": {
+    "kind": "swapped columns",
+    "alert": true,
+    "layers": [
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [],
+    "severe_columns": [
+      "adults",
+      "children"
+    ],
+    "drifted_columns": [
+      "adults",
+      "children",
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.2667,
+    "top_scores": {
+      "adults": 2.854,
+      "children": 0.751,
+      "lead_time": 0.383
+    }
+  },
+  "adr column dropped": {
+    "kind": "schema change",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": true,
+    "quality_issues": [
+      {
+        "column": "adr",
+        "check": "missing_column",
+        "share": 1.0,
+        "detail": "column absent"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [],
+    "share_drifted": null,
+    "top_scores": {}
+  },
+  "lead_time renamed to leadTime": {
+    "kind": "schema change",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": true,
+    "quality_issues": [
+      {
+        "column": "lead_time",
+        "check": "missing_column",
+        "share": 1.0,
+        "detail": "column absent"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [],
+    "share_drifted": null,
+    "top_scores": {}
+  },
+  "lead_time sent as text ('12 days')": {
+    "kind": "schema change",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": true,
+    "quality_issues": [
+      {
+        "column": "lead_time",
+        "check": "wrong_type",
+        "share": 1.0,
+        "detail": "dtype object, expected numeric"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [],
+    "share_drifted": null,
+    "top_scores": {}
+  },
+  "hotel names upper-case": {
+    "kind": "schema change",
+    "alert": true,
+    "layers": [
+      "quality",
+      "drift_severe"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "hotel",
+        "check": "unseen_category",
+        "share": 1.0,
+        "detail": "e.g. 'RESORT HOTEL', 'CITY HOTEL'"
+      }
+    ],
+    "severe_columns": [
+      "hotel"
+    ],
+    "drifted_columns": [
+      "hotel",
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.2,
+    "top_scores": {
+      "hotel": 0.833,
+      "lead_time": 0.383,
+      "adr": 0.361
+    }
+  },
+  "unknown meal code, 5% of rows": {
+    "kind": "unseen category",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "meal",
+        "check": "unseen_category",
+        "share": 0.05,
+        "detail": "e.g. 'XX'"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "lead_time": 0.383,
+      "adr": 0.361
+    }
+  },
+  "lead_time missing, 20% of rows": {
+    "kind": "missing values",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": false,
+    "quality_issues": [
+      {
+        "column": "lead_time",
+        "check": "missing_values",
+        "share": 0.2,
+        "detail": "reference missing share 0.0000"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [
+      "lead_time",
+      "adr"
+    ],
+    "share_drifted": 0.1333,
+    "top_scores": {
+      "lead_time": 0.382,
+      "adr": 0.361
+    }
+  },
+  "customer_type missing, all rows": {
+    "kind": "missing values",
+    "alert": true,
+    "layers": [
+      "quality"
+    ],
+    "drift_skipped": true,
+    "quality_issues": [
+      {
+        "column": "customer_type",
+        "check": "missing_values",
+        "share": 1.0,
+        "detail": "reference missing share 0.0000"
+      }
+    ],
+    "severe_columns": [],
+    "drifted_columns": [],
+    "share_drifted": null,
+    "top_scores": {}
+  }
+}
