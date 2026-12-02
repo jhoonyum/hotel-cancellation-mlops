@@ -18,7 +18,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
 | Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
 | Orchestration | not started |
-| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally; Docker next |
+| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
 | Monitoring and drift simulation | not started |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
@@ -61,6 +61,24 @@ Split (by arrival date): train up to 2016-12-31, validation 2017-01-01 to 2017-0
 onward. The test file is written to `data/holdout/` and no code reads it before production validation.
 `data/` is not committed.
 
+## Run with Docker
+
+Requires Docker with Compose v2 (for example Docker Desktop). The MLflow server (tracking and model
+registry) and the API run in containers; training runs on your machine (after the data steps in the
+Quickstart) and registers its champion into the server.
+
+```bash
+docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
+python -m src.training.train --register --tracking-uri http://localhost:5000
+docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
+curl http://localhost:8000/health
+docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
+```
+
+The API loads the champion when it starts and refuses to start while the registry has none
+(`docker compose logs api` shows why). After registering a new champion, run `docker compose restart api`.
+The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
+
 ## Repository layout
 
 ```
@@ -76,13 +94,15 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
                  registry.py          champion-challenger registration, semver, load_champion()
 src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
                  schemas.py           request/response shapes; what is rejected (422) and what is scored
+docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
+docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
-.github/workflows/ci.yml              ruff and pytest on Python 3.12
+.github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
 ```
 
 Planned (added as the stages land): `flows/` (orchestration),
-`src/monitoring`, `docker/`, `scripts/` (drift simulation).
+`src/monitoring`, `scripts/` (drift simulation).
 
 ## Team and contributions
 
