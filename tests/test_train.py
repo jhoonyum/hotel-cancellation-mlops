@@ -1,36 +1,15 @@
-"""Training pipeline tests on a small synthetic dataset: no network, no data/ directory."""
+"""Training pipeline tests on a small synthetic dataset: no network, no data/ directory.
+
+The `tracked` fixture (tests/conftest.py) trains every candidate once into a temporary store.
+"""
 
 import mlflow
 import numpy as np
-import pandas as pd
 import pytest
 
-from src.data.columns import CATEGORICAL_ALL, DEFAULT_FEATURES, TARGET
+from src.data.columns import DEFAULT_FEATURES, TARGET
 from src.training.train import EXPERIMENT, candidates, train_all
-
-
-def synthetic_design(n: int = 400, seed: int = 0) -> pd.DataFrame:
-    """Rows shaped like load_design_data(): the 18 default features, the target, `split`."""
-    rng = np.random.default_rng(seed)
-    df = pd.DataFrame(index=range(n))
-    for c in DEFAULT_FEATURES:
-        df[c] = rng.choice(["a", "b", "c"], n) if c in CATEGORICAL_ALL else rng.integers(0, 5, n)
-    df["lead_time"] = rng.integers(0, 300, n)
-    df["adr"] = rng.uniform(40, 200, n)
-    df[TARGET] = (rng.uniform(size=n) < 0.2 + df["lead_time"] / 500).astype(int)
-    df["split"] = np.where(np.arange(n) < 300, "train", "val")
-    return df
-
-
-@pytest.fixture(scope="module")
-def tracked(tmp_path_factory):
-    """Train once into a throwaway MLflow store shared by the tests below."""
-    root = tmp_path_factory.mktemp("mlflow")
-    uri = f"sqlite:///{root / 'mlflow.db'}"
-    results = train_all(
-        synthetic_design(), uri, (root / "artifacts").as_uri(), tags={"git_commit": "test"}
-    )
-    return uri, {r["candidate"]: r for r in results}
+from tests.synthetic import synthetic_design
 
 
 def test_one_tracked_run_per_candidate(tracked):
@@ -64,6 +43,14 @@ def test_logged_model_scores_raw_rows_with_unseen_categories(tracked, name):
     rows["hotel"] = "never seen in training"
     p = model.predict_proba(rows)[:, 1]
     assert p.shape == (10,) and ((p >= 0) & (p <= 1)).all()
+
+
+def test_results_carry_what_the_registry_needs(tracked):
+    _, results = tracked
+    for r in results.values():
+        assert {"candidate", "run_id", "model_uri", "cost_ratio", "threshold"} <= set(r)
+        assert r["cost_ratio"] == 2.0
+        assert np.isfinite(r["cost_per_1000"])
 
 
 def test_refuses_rows_from_the_holdout(tmp_path):
