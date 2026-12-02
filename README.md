@@ -18,7 +18,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
 | Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
 | Orchestration | not started |
-| Containerized API | not started |
+| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally; Docker next |
 | Monitoring and drift simulation | not started |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
@@ -52,6 +52,7 @@ python -m src.eda.run_eda               # docs/eda_results.json and docs/figures
 python -m src.eda.decision_analysis     # docs/decision_results.json and fig7 (about 15 s)
 python -m src.training.train           # baselines, one MLflow run each (mlflow.db, mlruns/)
 python -m src.training.train --register  # ... and make the best run champion if it beats the current one
+uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://127.0.0.1:8000/docs
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
 pytest -q && ruff check .
 ```
@@ -73,12 +74,14 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
                  registry.py          champion-challenger registration, semver, load_champion()
+src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
+                 schemas.py           request/response shapes; what is rejected (422) and what is scored
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
 .github/workflows/ci.yml              ruff and pytest on Python 3.12
 ```
 
-Planned (added as the stages land): `flows/` (orchestration), `src/serving`,
+Planned (added as the stages land): `flows/` (orchestration),
 `src/monitoring`, `docker/`, `scripts/` (drift simulation).
 
 ## Team and contributions
