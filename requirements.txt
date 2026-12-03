@@ -1,4 +1,4 @@
-# Runtime dependencies for the stages implemented so far (ingestion, splits, EDA, training, serving).
+# Runtime dependencies for the stages implemented so far (ingestion, splits, EDA, training, orchestration, serving).
 # Python >= 3.12 (course requirement, see docs/syllabus_checklist.md).
 # MLOps stack pins (Prefect, MLflow, FastAPI, ...) are added when those stages land,
 # each pinned only after it has been installed and run.
@@ -12,3 +12,5 @@ mlflow==3.18.0
 fastapi==0.165.0
 pydantic==2.14.4
 uvicorn==0.54.0
+prefect==3.9.6
+optuna==5.1.0
