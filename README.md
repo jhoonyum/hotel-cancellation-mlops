@@ -15,8 +15,8 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 |---|---|
 | Data ingestion (verified download) and time-based split with an isolated test set | done |
 | EDA (train and validation only), column timing audit, clean-data drift check | done, see [`docs/eda_findings.md`](docs/eda_findings.md) |
-| Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
-| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
+| Experiment tracking (MLflow): baselines and an Optuna search on validation, charts on the tuned run | in progress, see Training pipeline |
+| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress: v1.0.0 = untuned gradient boosting (cost 255.5), v1.1.0 = tuned (cost 248.4) |
 | Orchestration (Prefect): one flow from the raw file to the registry, with data checks | in progress, see Training pipeline |
 | Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
 | Monitoring and drift simulation | not started |
@@ -66,7 +66,8 @@ onward. The test file is written to `data/holdout/` and no code reads it before 
 One command takes a fresh clone from the raw file to a registered champion:
 
 ```bash
-python -m flows.training_flow --register   # add --tracking-uri http://localhost:5000 for the Docker server
+python -m flows.training_flow --register          # add --tracking-uri http://localhost:5000 for the Docker server
+python -m flows.training_flow --tune --register   # ... with the Optuna tuning step (30 trials, about 2 min)
 ```
 
 The flow runs six steps, each a Prefect task: download the raw file (verified by SHA-256, retried on
@@ -76,6 +77,15 @@ current champion. The data check stops the run on a schema problem (missing colu
 target not 0/1) and counts, but keeps, suspicious rows such as a negative price or a booking with no
 guests (`docs/eda_findings.md`, section 2). The counts are attached to the flow run and tagged on every
 MLflow run, together with the Prefect flow run id.
+
+With `--tune`, an Optuna search (fixed seed, so the same data gives the same winner) tries 30 settings of
+the gradient-boosting classifier, each trial a child MLflow run under one `tune_hgb` run, and maximizes
+validation PR-AUC. The best settings are refit as one more candidate, `hgb_tuned`, logged with four charts
+(precision-recall curve, cost by threshold, confusion matrix, permutation importance). Only the classifier's
+settings change, so the input schema and the API stay the same and a winner is a minor version. Selection
+and registration still use validation cost at r = 2: the tuned model costs 248.4 per 1,000 bookings
+against 255.5 for the untuned one and is registered as v1.1.0. Both numbers are measured on the validation
+rows used to choose the model, so they are optimistic; the test split gives the honest number.
 
 To watch runs in the Prefect UI, start `prefect server start` in another terminal and
 `export PREFECT_API_URL=http://127.0.0.1:4200/api` before running the flow (UI at http://127.0.0.1:4200).
@@ -90,7 +100,7 @@ champion into the server.
 
 ```bash
 docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
-python -m flows.training_flow --register --tracking-uri http://localhost:5000
+python -m flows.training_flow --tune --register --tracking-uri http://localhost:5000
 docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
 curl http://localhost:8000/health
 docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
@@ -114,6 +124,8 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
                  registry.py          champion-challenger registration, semver, load_champion()
+                 tune.py              Optuna search on gradient boosting, every trial an MLflow run
+                 charts.py            validation charts logged with a candidate (PR curve, cost, ...)
 src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
                  schemas.py           request/response shapes; what is rejected (422) and what is scored
 flows/           training_flow.py     Prefect flow: download, split check, data checks, train, select, register
