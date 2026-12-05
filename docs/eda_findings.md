@@ -214,3 +214,9 @@ python -m src.eda.decision_analysis   # cost-ratio and threshold evidence for do
 
 Runtime about 45 seconds on a laptop. Figure colors come from a color-vision-deficiency-checked palette
 (blue and orange); values are printed on the bars so no meaning rests on color alone.
+
+**Across machines, results can differ slightly.** The JSON outputs reproduce byte for byte on one
+machine, but not always across machines: on a Mac, the logistic-regression "proposal" ablation gives
+PR-AUC 0.7777 and ROC-AUC 0.8468 (committed: 0.7778 and 0.8472), from floating-point differences in the
+large `country` one-hot. The PNG figures also differ byte-wise between environments (fonts) while the
+numbers in them match. Treat differences in the fourth decimal as machine noise.
