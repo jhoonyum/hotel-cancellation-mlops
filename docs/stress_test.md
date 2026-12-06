@@ -92,7 +92,8 @@ All 15 corruptions alert and the control stays silent. The two layers cover diff
 
 Code: `src/monitoring/production.py`. Numbers: `docs/production_check_val.json`, from
 `python -m src.monitoring.production --api http://127.0.0.1:8000` with the API serving the champion
-(v1.0.0, threshold 0.77).
+(v1.0.0, threshold 0.77). The output names the model it checked (registry version, semver, threshold and
+MLflow run ID, from `--tracking-uri`), and the check stops if `/health` reports a different version.
 
 The same 15 scenarios, now sent to the running API in chunks of 1,000 bookings. The API's schema (`src/serving/schemas.py`) rejects rows it
 can't score with a 422 that names each row and field. The check counts those, then monitors the rows the API

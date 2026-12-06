@@ -153,3 +153,22 @@ def test_production_check_runs_the_control_and_the_scenarios(client, frames):
     assert not results[prod.CLEAN]["alert"]
     assert all(results[n]["alert"] for n in names)
     json.dumps(results)
+
+
+def test_served_model_records_the_run_id_and_matches_health(tracked, client):
+    uri, results = tracked
+    health = client.get("/health").json()
+    model = prod.served_model(uri, health, NAME)
+    assert model["version"] == health["version"] and model["semver"] == health["semver"]
+    assert model["threshold"] == health["threshold"]
+    assert model["run_id"] == results["hgb_default"]["run_id"]
+    json.dumps(model)
+
+
+def test_served_model_refuses_a_stale_api(tracked, client):
+    uri, _ = tracked
+    stale = {**client.get("/health").json(), "version": "999"}
+    with pytest.raises(ValueError, match="restart the API"):
+        prod.served_model(uri, stale, NAME)
+    with pytest.raises(LookupError):
+        prod.served_model(uri, stale, "t-no-such-model")

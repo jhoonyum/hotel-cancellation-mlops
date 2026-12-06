@@ -18,9 +18,14 @@ The test split is read only through `load_holdout(confirm=True)`, from the comma
 with --split test --confirm-holdout. Without them the run uses validation, which works as a
 dress rehearsal through the real API.
 
+The output records which model was checked: the champion's registry version, semver, threshold
+and MLflow run ID (read from --tracking-uri), after confirming that /health reports the same
+version. A run against an API still serving an older champion stops instead of being misfiled.
+
 Usage (with the API running, see the README):
     python -m src.monitoring.production --api http://127.0.0.1:8000             # validation
     python -m src.monitoring.production --api http://127.0.0.1:8000 \\
+        --tracking-uri http://127.0.0.1:5000 \\
         --log logs/predictions.jsonl --split test --confirm-holdout              # production
 """
 
@@ -29,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import warnings
 from collections import Counter
 from dataclasses import dataclass, field
@@ -42,6 +48,7 @@ from src.data.splits import HOLDOUT_DIR, REPO_ROOT, load_design_data
 from src.monitoring.corruptions import SCENARIOS
 from src.monitoring.monitor import check_batch
 from src.monitoring.quality import DEFAULT_TOLERANCE, Profile, build_profile
+from src.training.registry import MODEL_NAME, current_champion
 
 CHUNK = 1000  # bookings per request; the API accepts up to MAX_BATCH
 CLEAN = "clean (control)"
@@ -158,6 +165,32 @@ def load_holdout(confirm: bool = False, holdout_dir: Path = HOLDOUT_DIR) -> pd.D
     return pd.read_csv(Path(holdout_dir) / "test.csv", parse_dates=["arrival_date"])
 
 
+def served_model(tracking_uri: str, health: dict, name: str = MODEL_NAME) -> dict:
+    """The champion behind the API, with its MLflow run ID, checked against /health.
+
+    Raises LookupError if the registry has no champion, and ValueError if the API serves a
+    different version (it loads the champion at startup: restart it after a promotion).
+    """
+    from mlflow import MlflowClient
+
+    champion = current_champion(MlflowClient(tracking_uri), name)
+    if champion is None:
+        raise LookupError(f"no champion for {name!r} at {tracking_uri}")
+    if str(health.get("version")) != str(champion.version):
+        raise ValueError(
+            f"the API serves version {health.get('version')} but the champion at "
+            f"{tracking_uri} is version {champion.version}: restart the API or fix --tracking-uri"
+        )
+    return {
+        "tracking_uri": tracking_uri,
+        "model": name,
+        "version": str(champion.version),
+        "semver": champion.tags["semver"],
+        "threshold": float(champion.tags["threshold"]),
+        "run_id": champion.run_id,
+    }
+
+
 def check_one(
     client: Client,
     train: pd.DataFrame,
@@ -217,8 +250,13 @@ def production_check(
 def main() -> None:
     import httpx  # dev dependency (requirements-dev.txt); the check runs next to the API
 
+    from src.training.train import DEFAULT_TRACKING_URI
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--api", default="http://127.0.0.1:8000", help="base URL of the API")
+    parser.add_argument("--tracking-uri", default=None,
+                        help="the registry the API loads from (default: $MLFLOW_TRACKING_URI, "
+                        "then the local mlflow.db)")
     parser.add_argument("--log", type=Path, help="the API's prediction log (PR #10), if any")
     parser.add_argument("--split", choices=["val", "test"], default="val")
     parser.add_argument("--confirm-holdout", action="store_true",
@@ -226,6 +264,8 @@ def main() -> None:
     parser.add_argument("--clean-only", action="store_true", help="skip the corruption scenarios")
     args = parser.parse_args()
     warnings.filterwarnings("ignore")
+    tracking_uri = (args.tracking_uri or os.environ.get("MLFLOW_TRACKING_URI")
+                    or DEFAULT_TRACKING_URI)
 
     design = load_design_data()
     train = design[design["split"] == "train"]
@@ -236,11 +276,12 @@ def main() -> None:
 
     with httpx.Client(base_url=args.api, timeout=120) as client:
         health = client.get("/health").json()
+        model = served_model(tracking_uri, health, health.get("model", MODEL_NAME))
         results = production_check(
             client, train, current, args.log, scenarios=[] if args.clean_only else None
         )
     out = REPO_ROOT / "docs" / f"production_check_{args.split}.json"
-    out.write_text(json.dumps({"api": args.api, "health": health, "split": args.split,
+    out.write_text(json.dumps({"api": args.api, "model": model, "split": args.split,
                                "rows": len(current), "results": results}, indent=2) + "\n")
     for name, row in results.items():
         api = row["api"]

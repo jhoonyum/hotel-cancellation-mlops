@@ -1,11 +1,12 @@
 {
   "api": "http://127.0.0.1:8765",
-  "health": {
-    "threshold": 0.77,
+  "model": {
+    "tracking_uri": "sqlite:///mlflow.db (local)",
+    "model": "hotel-cancellation-model",
     "version": "1",
     "semver": "1.0.0",
-    "status": "ok",
-    "model": "hotel-cancellation-model"
+    "threshold": 0.77,
+    "run_id": "ed28ca0cdddc4c339400debec8544d7e"
   },
   "split": "val",
   "rows": 12828,
