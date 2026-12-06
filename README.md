@@ -147,6 +147,8 @@ src/monitoring/  drift.py             Evidently drift report on the model inputs
                  simulate.py          stress test dry run on validation data
 flows/           training_flow.py     Prefect flow: download, split check, data checks, train, select, register
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
+                 prometheus/          scrape config and alert rules on the API's metrics
+                 grafana/             dashboard and provisioning (docs/dashboard.md)
 docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures

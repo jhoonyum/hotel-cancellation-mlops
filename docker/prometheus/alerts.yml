@@ -1,0 +1,95 @@
+# Alert rules on the prediction API's metrics (PR #10, src/serving/observability.py).
+#
+# Levels come from the offline calibration and the validation rehearsal through the API
+# (docs/drift_monitoring.md, docs/stress_test.md), not from guesses:
+#   - clean validation sent through the API: 0 rejected requests, 0 unseen categories
+#   - quality tolerance calibrated on clean data: 0.2% of rows
+#   - share of bookings flagged as likely cancellations at the champion's threshold (0.77):
+#     9.9% on clean validation, 8.4% to 10.7% by month, 8.2% to 11.8% in 1,000-row samples
+# These are starting values: recheck them on the first clean production window (checklist 4b).
+#
+# The drift and quality checks on whole batches (src/monitoring/monitor.py) run offline on
+# the prediction log; these rules watch the live API between those runs.
+
+groups:
+  - name: hotel-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prediction API is not answering Prometheus"
+          description: "No successful scrape of /metrics for 1 minute."
+
+      - alert: ApiServerErrors
+        expr: sum(rate(api_requests_total{status=~"5.."}[5m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prediction API returns 5xx errors"
+          description: "{{ $value | humanize }} server errors per second over 5 minutes."
+
+      - alert: InputRejectionsHigh
+        # Requests the API's schema rejects (422): missing or renamed fields, wrong types,
+        # impossible values. In the stress test, 6 of 15 corruptions only show up here.
+        # Counted per request, not per booking: one bad row rejects a whole batch.
+        expr: |
+          sum(rate(api_rejected_requests_total{endpoint=~"/predict|/predict_batch"}[5m]))
+            / sum(rate(api_requests_total{endpoint=~"/predict|/predict_batch"}[5m]))
+            > 0.002
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 0.2% of prediction requests are rejected by the input schema"
+          description: "Rejected share over 5 minutes: {{ $value | humanizePercentage }}."
+
+      - alert: UnseenCategoriesHigh
+        # Category values the model never saw in training (e.g. "CITY HOTEL", a new meal code):
+        # scored, but a sign of an upstream encoding change.
+        expr: |
+          sum(rate(unseen_category_total[15m]))
+            / sum(rate(predictions_total[15m]))
+            > 0.002
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unseen category values in more than 0.2% of scored bookings"
+          description: "Unseen values per scored booking over 15 minutes: {{ $value | humanizePercentage }}."
+
+      - alert: FlaggedShareOutOfRange
+        # Prediction drift: the share labelled as likely cancellations, against 9.9% on clean
+        # validation. Outside half to double that (5% to 20%) for an hour is worth a look.
+        expr: |
+          (
+            sum(rate(predictions_total{label="1"}[1h]))
+              / sum(rate(predictions_total[1h]))
+          ) < 0.05
+          or
+          (
+            sum(rate(predictions_total{label="1"}[1h]))
+              / sum(rate(predictions_total[1h]))
+          ) > 0.20
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Share of bookings flagged as likely cancellations is outside 5% to 20%"
+          description: "Flagged share over the last hour: {{ $value | humanizePercentage }} (clean validation: 9.9%)."
+
+      - alert: PredictLatencyHigh
+        # 0.5 s is a starting value, not measured yet: set it from the latency panel once the
+        # stack has run on real traffic.
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(api_request_seconds_bucket{endpoint="/predict"}[5m]))) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "95th percentile latency of /predict above 0.5 s"
+          description: "p95 over 5 minutes: {{ $value | humanizeDuration }}."
