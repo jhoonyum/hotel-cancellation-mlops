@@ -12,7 +12,7 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | Team project; group size announced in class | done | Four members, one role each (README, "Team and contributions") |
 | Topic selection and proposal (up to 300 words) due end of week 4 | done | Topic approved by the instructor (reported by Hoon, 2026-11-02) |
 | Final presentation in week 10, 10 minutes, every member states their own engineering contribution | todo | Contributions table in the README must be filled in |
-| Clearly outline which member did which part | partial | Roles and responsibilities in the README team table; each member confirms their row and adds what they built |
+| Clearly outline which member did which part | partial | README team table: each member's role and what they built, with PR numbers; each member confirms their row |
 | Disclose AI tools used (product and version) | done | README, "AI assistance" |
 | Repository "public/accessible" for the slides link | done | Repository is public |
 

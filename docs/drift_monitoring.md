@@ -62,7 +62,7 @@ defaults in `src/monitoring/drift.py` and `src/monitoring/quality.py`, and a tes
 
 - `lead_time` and `adr` drift on clean data. Read a per-column flag on either one as seasonal unless other
   columns move with it. The share rule counts columns, so these two alone never trigger it, and their clean
-  scores (at most 0.495) stay below the severe level.
+  scores from January to March (at most 0.495) stay below the severe level. Summer is different: see below.
 - The calibration only covers January to March. Summer traffic could flag more columns, and the first
   clean production window (the stage 4 baseline validation) should be checked against this alert level
   before the level is trusted.
@@ -70,3 +70,29 @@ defaults in `src/monitoring/drift.py` and `src/monitoring/quality.py`, and a tes
   distribution as the reference already flags `lead_time` and `adr`. Batches of about 1,000 rows or more
   behave like the calibration samples.
 - Sensitivity to corrupted data is measured in the stress test dry run (`docs/stress_test.md`).
+
+## Expected before the test run: a seasonal `adr` alert in summer
+
+Written on 2026-12-06, before any code has read `data/holdout/`, so that the test-split result can be read
+against it rather than explained afterwards.
+
+The test split covers April to August 2017, and the calibration only saw January to March. To see what clean
+summer data does, train was split the same way: reference July 2015 to March 2016, current each month of
+2016 (found in the #14 review, reproduced with `drift_report` at the default levels):
+
+| Clean window (2016) | `adr` score | Severe rule (0.75) |
+|---|---|---|
+| April | 0.211 | silent |
+| May | 0.301 | silent |
+| June | 0.511 | silent |
+| **July** | **0.879** | **fires** |
+| **August** | **1.232** | **fires** |
+| April to August as one window | 0.591 | silent |
+
+So **clean July and August windows can trip the severe rule on `adr` through seasonality alone** (summer
+prices are higher), while the whole April-to-August window stays silent. The real test run uses all of train
+as reference, which includes summer 2016, so it may be milder, but 2017 prices are higher again.
+
+What we will do: report the full test window as the baseline. If per-month windows are shown, an `adr`-only
+severe alert in July or August is expected and is not a failure. The levels will not be retuned on the test
+split; a seasonal reference (same months of the previous year) is the fix to propose for production.

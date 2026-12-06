@@ -115,10 +115,10 @@ Planned (added as the stages land): `flows/` (orchestration).
 
 | Member | GitHub | Role | Responsibilities |
 |---|---|---|---|
-| Abdul | AbdulAlbaqami | Data and baselines | Data ingestion and validation, EDA, time-based train/validation/test split, removing leakage columns, baseline models, DVC data versioning |
-| Hoon | jhoonyum | Pipeline and experiment tracking | Prefect training pipeline, model comparison and Optuna tuning, MLflow tracking, model registry with semantic versioning |
-| Szuyu | sppoee | Deployment and DevOps | FastAPI service with Pydantic validation, Docker and docker-compose, GitHub Actions CI, README |
-| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift reports, Prometheus/Grafana dashboard and alerts, baseline validation on the clean test set, drift simulation |
+| Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); reviews of #5–#12 |
+| Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12) |
+| Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), baseline validation and stage 5 on the test split |
 
 All four: slides, final presentation, pull request reviews.
 
