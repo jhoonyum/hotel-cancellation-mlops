@@ -1,6 +1,7 @@
 """Drift report and calibration tests on synthetic data: no network, no data/ directory."""
 
 import json
+import math
 
 import pandas as pd
 import pytest
@@ -10,10 +11,12 @@ from src.data.splits import REPO_ROOT
 from src.monitoring import calibrate as cal
 from src.monitoring.drift import (
     DEFAULT_ALERT_SHARE,
+    DEFAULT_SEVERE_THRESHOLD,
     DEFAULT_THRESHOLD,
     MONITORED,
     drift_report,
 )
+from src.monitoring.quality import DEFAULT_TOLERANCE
 from tests.synthetic import synthetic_design
 
 DISTANCES = {"wasserstein", "jensenshannon"}
@@ -71,7 +74,28 @@ def test_a_few_drifted_columns_stay_below_the_alert_share(frames):
     ref, cur = frames
     result = drift_report(ref, shifted(cur, ["lead_time", "adr"]))
     assert {"lead_time", "adr"} <= set(result.drifted_columns)
-    assert not result.alert
+    assert not result.share_alert
+
+
+def test_one_severely_drifted_column_alerts_on_its_own(frames):
+    ref, cur = frames
+    result = drift_report(ref, shifted(cur, ["adr"]))
+    assert result.scores["adr"] >= DEFAULT_SEVERE_THRESHOLD
+    assert result.severe_columns == ["adr"]
+    assert not result.share_alert and result.alert
+
+
+def test_severe_rule_can_be_turned_off(frames):
+    ref, cur = frames
+    result = drift_report(ref, shifted(cur, ["adr"]), severe_threshold=math.inf)
+    assert result.severe_columns == [] and not result.alert
+
+
+def test_severe_columns_are_drifted_columns_above_the_severe_level(frames):
+    ref, cur = frames
+    result = drift_report(ref, shifted(cur, ["lead_time", "adr"]), severe_threshold=0.5)
+    assert set(result.severe_columns) == {c for c, s in result.scores.items() if s >= 0.5}
+    assert set(result.severe_columns) <= set(result.drifted_columns)
 
 
 def test_threshold_is_a_parameter(frames):
@@ -86,8 +110,8 @@ def test_threshold_is_a_parameter(frames):
 def test_alert_share_is_a_parameter(frames):
     ref, cur = frames
     cur = shifted(cur, ["lead_time", "adr"])  # 2 of 15 columns drift
-    assert drift_report(ref, cur, alert_share=0.1).alert
-    assert not drift_report(ref, cur, alert_share=0.5).alert
+    assert drift_report(ref, cur, alert_share=0.1).share_alert
+    assert not drift_report(ref, cur, alert_share=0.5).share_alert
 
 
 def test_calendar_columns_are_ignored(frames, clean):
@@ -110,6 +134,7 @@ def test_to_dict_is_json_ready(clean):
     assert summary["alert"] is False
     assert summary["columns"] == 15
     assert summary["drifted"] == len(summary["drifted_columns"])
+    assert summary["severe_columns"] == [] and summary["share_alert"] is False
 
 
 def test_rejects_bad_input(frames):
@@ -122,6 +147,8 @@ def test_rejects_bad_input(frames):
         drift_report(ref, cur, threshold=0)
     with pytest.raises(ValueError, match="alert_share"):
         drift_report(ref, cur, alert_share=1.5)
+    with pytest.raises(ValueError, match="severe_threshold"):
+        drift_report(ref, cur, threshold=0.3, severe_threshold=0.2)
 
 
 # --------------------------------------------------------------------------- calibration
@@ -143,6 +170,18 @@ def test_select_takes_the_smallest_eligible_threshold():
         cal.select({"0.1": {"eligible": False, "alert_share": 0.8}})
 
 
+def test_severe_level_is_the_clean_maximum_with_margin_rounded_up():
+    assert cal.severe_level(0.4946) == 0.75  # 0.7419 rounded up
+    assert cal.severe_level(0.5) == 0.75  # exact values stay put
+    assert cal.severe_level(0.5) > 0.5
+
+
+def test_tolerance_is_the_clean_maximum_with_margin_and_a_floor():
+    assert cal.tolerance_level(0.000201) == 0.002  # 0.001005 rounded up to 0.1%
+    assert cal.tolerance_level(0.0) == cal.MIN_TOLERANCE
+    assert cal.tolerance_level(0.0002) == 0.001
+
+
 def with_dates(df: pd.DataFrame) -> pd.DataFrame:
     """Give the synthetic rows arrival dates (validation rows, 300 to 399, span two months)."""
     days = pd.to_timedelta([i % 50 for i in range(len(df))], unit="D")  # Jan 1 to Feb 19
@@ -157,8 +196,11 @@ def test_calibration_on_clean_synthetic_data(monkeypatch):
     assert set(out["windows"]) == {
         "validation", "month 2017-01", "month 2017-02", "sample 0", "sample 1"
     }
-    assert out["selected"]["clean_windows_alerting"] == []
-    assert str(out["selected"]["threshold"]) in out["by_threshold"]
+    selected = out["selected"]
+    assert selected["clean_windows_alerting"] == []
+    assert str(selected["threshold"]) in out["by_threshold"]
+    assert selected["severe_threshold"] > out["max_clean_score"]["overall"]
+    assert selected["tolerance"] >= cal.MIN_TOLERANCE
     json.dumps(out)
 
 
@@ -173,5 +215,7 @@ def test_committed_calibration_matches_the_defaults():
     saved = json.loads((REPO_ROOT / "docs" / "drift_calibration.json").read_text())
     assert saved["selected"]["threshold"] == DEFAULT_THRESHOLD
     assert saved["selected"]["alert_share"] == DEFAULT_ALERT_SHARE
+    assert saved["selected"]["severe_threshold"] == DEFAULT_SEVERE_THRESHOLD
+    assert saved["selected"]["tolerance"] == DEFAULT_TOLERANCE
     assert saved["selected"]["clean_windows_alerting"] == []
     assert saved["monitored_columns"] == MONITORED
