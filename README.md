@@ -19,7 +19,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
 | Orchestration | not started |
 | Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
-| Monitoring and drift simulation | not started |
+| Monitoring and drift simulation | in progress: offline drift report with a calibrated alert, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
@@ -54,6 +54,7 @@ python -m src.training.train           # baselines, one MLflow run each (mlflow.
 python -m src.training.train --register  # ... and make the best run champion if it beats the current one
 uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://127.0.0.1:8000/docs
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
+python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
 pytest -q && ruff check .
 ```
 
@@ -94,6 +95,8 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
                  registry.py          champion-challenger registration, semver, load_champion()
 src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
                  schemas.py           request/response shapes; what is rejected (422) and what is scored
+src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
+                 calibrate.py         picks the drift threshold and alert share on clean validation data
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
 docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
@@ -101,14 +104,14 @@ docs/                                 findings, checklist, split manifest, figur
 .github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
 ```
 
-Planned (added as the stages land): `flows/` (orchestration),
-`src/monitoring`, `scripts/` (drift simulation).
+Planned (added as the stages land): `flows/` (orchestration), `scripts/` (drift simulation).
 
 ## Team and contributions
 
 | Member | GitHub | Contribution |
 |---|---|---|
 | Hoon | jhoonyum | to be filled in |
+| Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, calibration |
 | to be added | | to be filled in |
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
