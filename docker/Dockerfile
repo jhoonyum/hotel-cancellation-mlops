@@ -26,6 +26,7 @@ COPY src/ src/
 
 # Run as an unprivileged user, not root.
 RUN useradd --create-home --uid 10001 app
+RUN mkdir -p /app/logs && chown app /app/logs
 USER app
 
 EXPOSE 8000
