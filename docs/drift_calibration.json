@@ -57,7 +57,11 @@
     "samples": 10,
     "seed": 0
   },
-  "rule": "alert count = most columns drifted in any clean window + 1 + 1 headroom; eligible if at most a third of columns; select the smallest eligible threshold; alert share = alert count / columns, rounded down to 2 decimals",
+  "rules": {
+    "share": "alert count = most columns drifted in any clean window + 1 + 1 headroom; eligible if at most a third of columns; select the smallest eligible threshold; alert share = alert count / columns, rounded down to 2 decimals",
+    "severe": "highest clean drift score x 1.5, rounded up to 2 decimals",
+    "tolerance": "worst clean violation share x 5, rounded up to 0.001, at least 0.001"
+  },
   "by_threshold": {
     "0.1": {
       "max_clean_drifted": 9,
@@ -672,9 +676,41 @@
       }
     }
   },
+  "max_clean_score": {
+    "overall": 0.4946,
+    "column": "lead_time",
+    "window": "month 2017-01",
+    "by_column": {
+      "lead_time": 0.4946,
+      "stays_in_weekend_nights": 0.1505,
+      "stays_in_week_nights": 0.1726,
+      "adults": 0.2043,
+      "children": 0.0487,
+      "babies": 0.0328,
+      "is_repeated_guest": 0.0588,
+      "previous_cancellations": 0.1195,
+      "adr": 0.4493,
+      "total_of_special_requests": 0.1842,
+      "hotel": 0.0276,
+      "meal": 0.1169,
+      "market_segment": 0.1739,
+      "distribution_channel": 0.0649,
+      "customer_type": 0.1389
+    }
+  },
+  "max_clean_violation": {
+    "share": 0.000201,
+    "at": {
+      "window": "month 2017-03",
+      "column": "adr",
+      "check": "out_of_range"
+    }
+  },
   "selected": {
     "threshold": 0.2,
     "alert_share": 0.33,
+    "severe_threshold": 0.75,
+    "tolerance": 0.002,
     "clean_windows_alerting": []
   },
   "validation_at_selected": {
@@ -682,14 +718,17 @@
     "current_rows": 12828,
     "threshold": 0.2,
     "alert_share": 0.33,
+    "severe_threshold": 0.75,
     "columns": 15,
     "drifted": 2,
     "share_drifted": 0.1333,
+    "share_alert": false,
     "alert": false,
     "drifted_columns": [
       "lead_time",
       "adr"
     ],
+    "severe_columns": [],
     "scores": {
       "lead_time": 0.3831,
       "stays_in_weekend_nights": 0.0856,

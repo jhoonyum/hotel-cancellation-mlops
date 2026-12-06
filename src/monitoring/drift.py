@@ -2,8 +2,12 @@
 
 Runs Evidently's data drift preset on the model inputs (DEFAULT_FEATURES) without the calendar
 columns, whose distribution differs between any two time windows by design (docs/eda_findings.md,
-section 6). A column counts as drifted when its drift score is at or above `threshold`; the
-report alerts when the share of drifted columns is at or above `alert_share`.
+section 6). A column counts as drifted when its drift score is at or above `threshold`. The
+report alerts when either
+    the share of drifted columns is at or above `alert_share`    (broad shift), or
+    any single column scores at or above `severe_threshold`      (one column broken)
+The second rule exists because a corrupted feed usually breaks one or two columns, which the
+share rule alone never catches (docs/stress_test.md).
 
 Drift methods are pinned per column, so a threshold means the same thing at every window size.
 Left to its defaults, Evidently scores large windows (over 1,000 rows) with distances (larger =
@@ -13,13 +17,13 @@ are the ones Evidently picks for large windows, so scores match the EDA drift st
     Wasserstein distance (normed)   numeric columns with more than 5 distinct reference values
     Jensen-Shannon distance         categorical columns and the other numeric columns
 
-The default threshold and alert share come from src/monitoring/calibrate.py
+The default threshold, alert share and severe threshold come from src/monitoring/calibrate.py
 (docs/drift_calibration.json, explained in docs/drift_monitoring.md).
 
 Usage:
     from src.monitoring.drift import drift_report
     result = drift_report(reference_df, current_df)
-    result.alert, result.drifted_columns, result.scores
+    result.alert, result.drifted_columns, result.severe_columns, result.scores
 """
 
 from __future__ import annotations
@@ -41,9 +45,11 @@ CATEGORICAL_METHOD = "jensenshannon"
 MAX_CATEGORIES = 5
 
 # Calibrated on clean validation windows (docs/drift_monitoring.md): a column drifts at a
-# score of 0.2 or more; alert when at least 33% of columns drift (5 of the 15 monitored).
+# score of 0.2 or more; alert when at least 33% of columns drift (5 of the 15 monitored), or
+# when one column scores 0.75 or more (1.5 times the highest score on any clean window).
 DEFAULT_THRESHOLD = 0.2
 DEFAULT_ALERT_SHARE = 0.33
+DEFAULT_SEVERE_THRESHOLD = 0.75
 
 
 @dataclass(frozen=True)
@@ -53,16 +59,23 @@ class DriftResult:
     scores: dict[str, float]  # column -> drift score (distance; larger = more different)
     methods: dict[str, str]  # column -> drift method Evidently used
     drifted_columns: list[str]  # columns with score >= threshold, highest score first
+    severe_columns: list[str]  # columns with score >= severe_threshold, highest score first
     share_drifted: float  # len(drifted_columns) / number of monitored columns
     threshold: float
     alert_share: float
+    severe_threshold: float
     reference_rows: int
     current_rows: int
 
     @property
-    def alert(self) -> bool:
+    def share_alert(self) -> bool:
         """True when the share of drifted columns reaches the alert share."""
         return self.share_drifted >= self.alert_share
+
+    @property
+    def alert(self) -> bool:
+        """True on a broad shift (share rule) or on any severely drifted column."""
+        return self.share_alert or bool(self.severe_columns)
 
     def to_dict(self) -> dict:
         """JSON-ready summary (scores rounded to 4 decimals)."""
@@ -71,11 +84,14 @@ class DriftResult:
             "current_rows": self.current_rows,
             "threshold": self.threshold,
             "alert_share": self.alert_share,
+            "severe_threshold": self.severe_threshold,
             "columns": len(self.scores),
             "drifted": len(self.drifted_columns),
             "share_drifted": round(self.share_drifted, 4),
+            "share_alert": self.share_alert,
             "alert": self.alert,
             "drifted_columns": self.drifted_columns,
+            "severe_columns": self.severe_columns,
             "scores": {c: round(s, 4) for c, s in self.scores.items()},
             "methods": self.methods,
         }
@@ -99,12 +115,15 @@ def drift_report(
     current: pd.DataFrame,
     threshold: float = DEFAULT_THRESHOLD,
     alert_share: float = DEFAULT_ALERT_SHARE,
+    severe_threshold: float = DEFAULT_SEVERE_THRESHOLD,
     columns: list[str] | None = None,
 ) -> DriftResult:
     """Run Evidently's data drift preset on `columns` (default: MONITORED) and summarize it.
 
     `threshold` is the per-column drift score at or above which a column counts as drifted;
-    `alert_share` is the share of drifted columns at or above which the report alerts.
+    `alert_share` is the share of drifted columns at or above which the report alerts;
+    `severe_threshold` is the score at or above which one column alone raises the alert
+    (pass math.inf to turn that rule off).
     """
     cols = list(MONITORED if columns is None else columns)
     if not cols:
@@ -113,6 +132,10 @@ def drift_report(
         raise ValueError(f"threshold must be positive, got {threshold}")
     if not 0 < alert_share <= 1:
         raise ValueError(f"alert_share must be in (0, 1], got {alert_share}")
+    if not severe_threshold >= threshold:
+        raise ValueError(
+            f"severe_threshold ({severe_threshold}) must be at least threshold ({threshold})"
+        )
     for name, df in (("reference", reference), ("current", current)):
         missing = [c for c in cols if c not in df.columns]
         if missing:
@@ -158,9 +181,11 @@ def drift_report(
         scores={c: scores[c] for c in cols},
         methods={c: used[c] for c in cols},
         drifted_columns=drifted,
+        severe_columns=[c for c in drifted if scores[c] >= severe_threshold],
         share_drifted=len(drifted) / len(cols),
         threshold=threshold,
         alert_share=alert_share,
+        severe_threshold=severe_threshold,
         reference_rows=len(reference),
         current_rows=len(current),
     )

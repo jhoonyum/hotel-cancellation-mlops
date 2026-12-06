@@ -19,7 +19,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
 | Orchestration | not started |
 | Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
-| Monitoring and drift simulation | in progress: offline drift report with a calibrated alert, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) |
+| Monitoring and drift simulation | in progress: offline drift report and input quality checks with calibrated alerts, stress test dry run on validation, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) and [`docs/stress_test.md`](docs/stress_test.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
@@ -55,6 +55,7 @@ python -m src.training.train --register  # ... and make the best run champion if
 uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://127.0.0.1:8000/docs
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
 python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
+python -m src.monitoring.simulate      # docs/stress_test_results.json and fig8 (about 1 min)
 pytest -q && ruff check .
 ```
 
@@ -96,7 +97,11 @@ src/training/    models.py            model recipes: one sklearn Pipeline (prepr
 src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
                  schemas.py           request/response shapes; what is rejected (422) and what is scored
 src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
-                 calibrate.py         picks the drift threshold and alert share on clean validation data
+                 quality.py           input checks against a train profile (schema, ranges, categories)
+                 monitor.py           one batch check: quality first, then drift
+                 calibrate.py         picks every alert level on clean validation data
+                 corruptions.py       corruption scenarios for the stress test
+                 simulate.py          stress test dry run on validation data
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
 docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
@@ -104,15 +109,18 @@ docs/                                 findings, checklist, split manifest, figur
 .github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
 ```
 
-Planned (added as the stages land): `flows/` (orchestration), `scripts/` (drift simulation).
+Planned (added as the stages land): `flows/` (orchestration).
 
 ## Team and contributions
 
-| Member | GitHub | Contribution |
-|---|---|---|
-| Hoon | jhoonyum | to be filled in |
-| Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, calibration |
-| to be added | | to be filled in |
+| Member | GitHub | Role | Responsibilities |
+|---|---|---|---|
+| Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); reviews of #5–#12 |
+| Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12) |
+| Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), baseline validation and stage 5 on the test split |
+
+All four: slides, final presentation, pull request reviews.
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 
