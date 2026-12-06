@@ -16,8 +16,9 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Data ingestion (verified download) and time-based split with an isolated test set | done |
 | EDA (train and validation only), column timing audit, clean-data drift check | done, see [`docs/eda_findings.md`](docs/eda_findings.md) |
 | Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
-| Orchestration, model registry | not started |
-| Containerized API | not started |
+| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
+| Orchestration | not started |
+| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
 | Monitoring and drift simulation | in progress: offline drift report with a calibrated alert, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
@@ -50,6 +51,8 @@ python -m src.data.make_splits --check  # recompute and compare with docs/split_
 python -m src.eda.run_eda               # docs/eda_results.json and docs/figures/ (about 45 s)
 python -m src.eda.decision_analysis     # docs/decision_results.json and fig7 (about 15 s)
 python -m src.training.train           # baselines, one MLflow run each (mlflow.db, mlruns/)
+python -m src.training.train --register  # ... and make the best run champion if it beats the current one
+uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://127.0.0.1:8000/docs
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
 python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
 pytest -q && ruff check .
@@ -58,6 +61,24 @@ pytest -q && ruff check .
 Split (by arrival date): train up to 2016-12-31, validation 2017-01-01 to 2017-03-31, test 2017-04-01
 onward. The test file is written to `data/holdout/` and no code reads it before production validation.
 `data/` is not committed.
+
+## Run with Docker
+
+Requires Docker with Compose v2 (for example Docker Desktop). The MLflow server (tracking and model
+registry) and the API run in containers; training runs on your machine (after the data steps in the
+Quickstart) and registers its champion into the server.
+
+```bash
+docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
+python -m src.training.train --register --tracking-uri http://localhost:5000
+docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
+curl http://localhost:8000/health
+docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
+```
+
+The API loads the champion when it starts and refuses to start while the registry has none
+(`docker compose logs api` shows why). After registering a new champion, run `docker compose restart api`.
+The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
 
 ## Repository layout
 
@@ -71,15 +92,19 @@ src/eda/         run_eda.py           EDA, drift check, exploratory baselines, f
 src/training/    models.py            model recipes: one sklearn Pipeline (preprocessing + model)
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
+                 registry.py          champion-challenger registration, semver, load_champion()
+src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
+                 schemas.py           request/response shapes; what is rejected (422) and what is scored
 src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
                  calibrate.py         picks the drift threshold and alert share on clean validation data
+docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
+docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
-.github/workflows/ci.yml              ruff and pytest on Python 3.12
+.github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
 ```
 
-Planned (added as the stages land): `flows/` (orchestration), `src/serving`,
-`docker/`, `scripts/` (drift simulation).
+Planned (added as the stages land): `flows/` (orchestration), `scripts/` (drift simulation).
 
 ## Team and contributions
 
@@ -87,6 +112,7 @@ Planned (added as the stages land): `flows/` (orchestration), `src/serving`,
 |---|---|---|
 | Hoon | jhoonyum | to be filled in |
 | Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, calibration |
+| to be added | | to be filled in |
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 
