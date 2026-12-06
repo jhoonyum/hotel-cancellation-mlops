@@ -56,6 +56,7 @@ uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
 python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
 python -m src.monitoring.simulate      # docs/stress_test_results.json and fig8 (about 1 min)
+python -m src.monitoring.production --api http://127.0.0.1:8000  # the same, through the running API (validation)
 pytest -q && ruff check .
 ```
 
@@ -102,6 +103,7 @@ src/monitoring/  drift.py             Evidently drift report on the model inputs
                  calibrate.py         picks every alert level on clean validation data
                  corruptions.py       corruption scenarios for the stress test
                  simulate.py          stress test dry run on validation data
+                 production.py        sends batches through the API and monitors what it scored
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
 docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite

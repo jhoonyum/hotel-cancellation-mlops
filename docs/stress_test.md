@@ -87,3 +87,44 @@ All 15 corruptions alert and the control stays silent. The two layers cover diff
   (`docs/drift_monitoring.md`), while the quality checks behave the same at any size.
 - These are deliberate, fairly blunt corruptions. Subtle ones (a small bias on one column) would need the
   share rule or a per-column trend over several batches.
+
+## Through the deployed API (validation rehearsal)
+
+Code: `src/monitoring/production.py`. Numbers: `docs/production_check_val.json`, from
+`python -m src.monitoring.production --api http://127.0.0.1:8000` with the API serving the champion
+(v1.0.0, threshold 0.77).
+
+The same 15 scenarios, now sent to the running API in chunks of 1,000 bookings. The API's schema (`src/serving/schemas.py`) rejects rows it
+can't score with a 422 that names each row and field. The check counts those, then monitors the rows the API
+actually scored: from its prediction log when one is given (PR #10), else from the accepted rows. A third
+rule joins quality and drift: **api_rejected**, when more than the quality tolerance (0.2% of rows) is
+rejected.
+
+| Scenario | Rejected by the API | Rules that fire |
+|---|---|---|
+| clean validation (control) | 0 of 12,828 | none |
+| `adr` x100, 5% / all rows | 0 | quality, severe |
+| `lead_time` x24, all rows | 0 | quality, severe |
+| negative `adults`, 5% of rows | 639 (`adults`) | api_rejected |
+| swap weekend and week nights | 0 | quality, severe |
+| swap `lead_time` and `adr` | 5,017 (`lead_time`: fractional values) | api_rejected, severe, share |
+| swap `market_segment` and `distribution_channel` | 0 | quality, severe |
+| swap `adults` and `children` | 0 | severe |
+| `adr` dropped, `lead_time` renamed, `lead_time` as text | all 12,828 | api_rejected |
+| `hotel` upper-case | 0 | quality, severe |
+| unknown `meal` code, 5% of rows | 0 | quality |
+| `lead_time` missing, 20% of rows | 2,566 (`lead_time`) | api_rejected |
+| `customer_type` missing, all rows | all 12,828 | api_rejected |
+
+All 15 alert and the control stays silent. What changes from the offline dry run:
+
+- **The schema is the first line of defence.** Six scenarios never reach the model. For them, the rejection
+  count is the signal, so it needs a place on the dashboard and an alert rule of its own.
+- **Rejection can bias what reaches the monitor.** In the `lead_time` and `adr` swap, the API keeps only
+  the 7,811 rows whose `adr` was a whole number. That is a different mix of bookings, so nights and adults
+  drift too (0.26 to 0.27). The share rule fires for the first time, on a real side effect of filtering.
+- **A partly rejected batch can look clean afterwards.** With 5% negative `adults`, the rows that get
+  through are clean, so quality and drift are silent; only api_rejected fires.
+
+This used validation data. The production run is the same command with `--split test --confirm-holdout`
+(and `--log` once #10 is merged); `load_holdout` refuses to read `data/holdout/` without that confirmation.

@@ -1,0 +1,1191 @@
+{
+  "api": "http://127.0.0.1:8765",
+  "health": {
+    "threshold": 0.77,
+    "version": "1",
+    "semver": "1.0.0",
+    "status": "ok",
+    "model": "hotel-cancellation-model"
+  },
+  "split": "val",
+  "rows": 12828,
+  "results": {
+    "clean (control)": {
+      "kind": "control",
+      "alert": false,
+      "layers": [],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": false,
+        "layers": [],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": false,
+          "issues": [],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": false,
+          "drifted_columns": [
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "adr in cents (x100), 5% of rows": {
+      "kind": "out of bounds",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "adr",
+              "check": "out_of_range",
+              "share": 0.0412,
+              "detail": "reference range [0, 5400], batch range [-6.38, 23400]"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "adr",
+            "lead_time"
+          ],
+          "severe_columns": [
+            "adr"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 8.2314,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "adr in cents (x100), all rows": {
+      "kind": "out of bounds",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "adr",
+              "check": "out_of_range",
+              "share": 0.7982,
+              "detail": "reference range [0, 5400], batch range [-638, 28420]"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "adr",
+            "lead_time"
+          ],
+          "severe_columns": [
+            "adr"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 159.5916,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "lead_time in hours (x24), all rows": {
+      "kind": "out of bounds",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "lead_time",
+              "check": "out_of_range",
+              "share": 0.5359,
+              "detail": "reference range [0, 737], batch range [0, 15096]"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [
+            "lead_time"
+          ],
+          "scores": {
+            "lead_time": 13.8576,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "negative adults, 5% of rows": {
+      "kind": "out of bounds",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12189,
+        "rejected": 639,
+        "rejected_share": 0.0498,
+        "rejected_fields": {
+          "adults": 639
+        },
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12189,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": false,
+        "layers": [],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12189,
+          "tolerance": 0.002,
+          "alert": false,
+          "issues": [],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12189,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": false,
+          "drifted_columns": [
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [],
+          "scores": {
+            "lead_time": 0.3818,
+            "stays_in_weekend_nights": 0.0833,
+            "stays_in_week_nights": 0.0798,
+            "adults": 0.1119,
+            "children": 0.0095,
+            "babies": 0.011,
+            "is_repeated_guest": 0.0407,
+            "previous_cancellations": 0.1097,
+            "adr": 0.3624,
+            "total_of_special_requests": 0.1089,
+            "hotel": 0.0049,
+            "meal": 0.0982,
+            "market_segment": 0.1287,
+            "distribution_channel": 0.0362,
+            "customer_type": 0.1183
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "swap weekend and week nights": {
+      "kind": "swapped columns",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "stays_in_weekend_nights",
+              "check": "out_of_range",
+              "share": 0.0023,
+              "detail": "reference range [0, 19], batch range [0, 40]"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 4,
+          "share_drifted": 0.2667,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "stays_in_weekend_nights",
+            "stays_in_week_nights",
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [
+            "stays_in_weekend_nights",
+            "stays_in_week_nights"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 1.5637,
+            "stays_in_week_nights": 0.8428,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "swap lead_time and adr": {
+      "kind": "swapped columns",
+      "alert": true,
+      "layers": [
+        "api_rejected",
+        "drift_severe",
+        "drift_share"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 7811,
+        "rejected": 5017,
+        "rejected_share": 0.3911,
+        "rejected_fields": {
+          "lead_time": 5017
+        },
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 7811,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "drift_severe",
+          "drift_share"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 7811,
+          "tolerance": 0.002,
+          "alert": false,
+          "issues": [],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 7811,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 5,
+          "share_drifted": 0.3333,
+          "share_alert": true,
+          "alert": true,
+          "drifted_columns": [
+            "adr",
+            "lead_time",
+            "stays_in_weekend_nights",
+            "adults",
+            "stays_in_week_nights"
+          ],
+          "severe_columns": [
+            "adr"
+          ],
+          "scores": {
+            "lead_time": 0.5424,
+            "stays_in_weekend_nights": 0.2725,
+            "stays_in_week_nights": 0.2585,
+            "adults": 0.2646,
+            "children": 0.0368,
+            "babies": 0.0161,
+            "is_repeated_guest": 0.0757,
+            "previous_cancellations": 0.1024,
+            "adr": 1.2501,
+            "total_of_special_requests": 0.0859,
+            "hotel": 0.0658,
+            "meal": 0.108,
+            "market_segment": 0.1651,
+            "distribution_channel": 0.1036,
+            "customer_type": 0.104
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "swap market_segment and distribution_channel": {
+      "kind": "swapped columns",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "market_segment",
+              "check": "unseen_category",
+              "share": 0.781,
+              "detail": "e.g. 'TA/TO', 'GDS'"
+            },
+            {
+              "column": "distribution_channel",
+              "check": "unseen_category",
+              "share": 0.8147,
+              "detail": "e.g. 'Online TA', 'Offline TA/TO', 'Complementary'"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 4,
+          "share_drifted": 0.2667,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "market_segment",
+            "distribution_channel",
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [
+            "market_segment",
+            "distribution_channel"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.7544,
+            "distribution_channel": 0.7522,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "swap adults and children": {
+      "kind": "swapped columns",
+      "alert": true,
+      "layers": [
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": false,
+          "issues": [],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 4,
+          "share_drifted": 0.2667,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "adults",
+            "children",
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [
+            "adults",
+            "children"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 2.8541,
+            "children": 0.7514,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "adr column dropped": {
+      "kind": "schema change",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 0,
+        "rejected": 12828,
+        "rejected_share": 1.0,
+        "rejected_fields": {
+          "adr": 12828
+        },
+        "semver": null
+      },
+      "monitored_rows": 0,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": null
+    },
+    "lead_time renamed to leadTime": {
+      "kind": "schema change",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 0,
+        "rejected": 12828,
+        "rejected_share": 1.0,
+        "rejected_fields": {
+          "lead_time": 12828
+        },
+        "semver": null
+      },
+      "monitored_rows": 0,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": null
+    },
+    "lead_time sent as text ('12 days')": {
+      "kind": "schema change",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 0,
+        "rejected": 12828,
+        "rejected_share": 1.0,
+        "rejected_fields": {
+          "lead_time": 12828
+        },
+        "semver": null
+      },
+      "monitored_rows": 0,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": null
+    },
+    "hotel names upper-case": {
+      "kind": "schema change",
+      "alert": true,
+      "layers": [
+        "quality",
+        "drift_severe"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality",
+          "drift_severe"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "hotel",
+              "check": "unseen_category",
+              "share": 1.0,
+              "detail": "e.g. 'RESORT HOTEL', 'CITY HOTEL'"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 3,
+          "share_drifted": 0.2,
+          "share_alert": false,
+          "alert": true,
+          "drifted_columns": [
+            "hotel",
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [
+            "hotel"
+          ],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.8326,
+            "meal": 0.0981,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "unknown meal code, 5% of rows": {
+      "kind": "unseen category",
+      "alert": true,
+      "layers": [
+        "quality"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 12828,
+        "rejected": 0,
+        "rejected_share": 0.0,
+        "rejected_fields": {},
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 12828,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": true,
+        "layers": [
+          "quality"
+        ],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 12828,
+          "tolerance": 0.002,
+          "alert": true,
+          "issues": [
+            {
+              "column": "meal",
+              "check": "unseen_category",
+              "share": 0.05,
+              "detail": "e.g. 'XX'"
+            }
+          ],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 12828,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": false,
+          "drifted_columns": [
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [],
+          "scores": {
+            "lead_time": 0.3831,
+            "stays_in_weekend_nights": 0.0856,
+            "stays_in_week_nights": 0.0815,
+            "adults": 0.1095,
+            "children": 0.0098,
+            "babies": 0.0112,
+            "is_repeated_guest": 0.0399,
+            "previous_cancellations": 0.1094,
+            "adr": 0.3607,
+            "total_of_special_requests": 0.1068,
+            "hotel": 0.004,
+            "meal": 0.1644,
+            "market_segment": 0.1293,
+            "distribution_channel": 0.0375,
+            "customer_type": 0.1188
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "lead_time missing, 20% of rows": {
+      "kind": "missing values",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 10262,
+        "rejected": 2566,
+        "rejected_share": 0.2,
+        "rejected_fields": {
+          "lead_time": 2566
+        },
+        "semver": "1.0.0"
+      },
+      "monitored_rows": 10262,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": {
+        "alert": false,
+        "layers": [],
+        "drift_skipped": false,
+        "quality": {
+          "rows": 10262,
+          "tolerance": 0.002,
+          "alert": false,
+          "issues": [],
+          "blocking_columns": []
+        },
+        "drift": {
+          "reference_rows": 78703,
+          "current_rows": 10262,
+          "threshold": 0.2,
+          "alert_share": 0.33,
+          "severe_threshold": 0.75,
+          "columns": 15,
+          "drifted": 2,
+          "share_drifted": 0.1333,
+          "share_alert": false,
+          "alert": false,
+          "drifted_columns": [
+            "lead_time",
+            "adr"
+          ],
+          "severe_columns": [],
+          "scores": {
+            "lead_time": 0.3818,
+            "stays_in_weekend_nights": 0.0786,
+            "stays_in_week_nights": 0.0803,
+            "adults": 0.1141,
+            "children": 0.0096,
+            "babies": 0.0125,
+            "is_repeated_guest": 0.0427,
+            "previous_cancellations": 0.1088,
+            "adr": 0.3637,
+            "total_of_special_requests": 0.1172,
+            "hotel": 0.006,
+            "meal": 0.0994,
+            "market_segment": 0.1286,
+            "distribution_channel": 0.0362,
+            "customer_type": 0.1181
+          },
+          "methods": {
+            "lead_time": "wasserstein",
+            "stays_in_weekend_nights": "wasserstein",
+            "stays_in_week_nights": "wasserstein",
+            "adults": "wasserstein",
+            "children": "jensenshannon",
+            "babies": "jensenshannon",
+            "is_repeated_guest": "jensenshannon",
+            "previous_cancellations": "wasserstein",
+            "adr": "wasserstein",
+            "total_of_special_requests": "wasserstein",
+            "hotel": "jensenshannon",
+            "meal": "jensenshannon",
+            "market_segment": "jensenshannon",
+            "distribution_channel": "jensenshannon",
+            "customer_type": "jensenshannon"
+          }
+        }
+      }
+    },
+    "customer_type missing, all rows": {
+      "kind": "missing values",
+      "alert": true,
+      "layers": [
+        "api_rejected"
+      ],
+      "api": {
+        "sent": 12828,
+        "accepted": 0,
+        "rejected": 12828,
+        "rejected_share": 1.0,
+        "rejected_fields": {
+          "customer_type": 12828
+        },
+        "semver": null
+      },
+      "monitored_rows": 0,
+      "monitored_from": "accepted rows",
+      "log_matches_api": null,
+      "monitor": null
+    }
+  }
+}
