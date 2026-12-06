@@ -113,11 +113,14 @@ Planned (added as the stages land): `flows/` (orchestration).
 
 ## Team and contributions
 
-| Member | GitHub | Contribution |
-|---|---|---|
-| Hoon | jhoonyum | to be filled in |
-| Shenna (Xunan) Lu | shennalu627 | monitoring and drift: `src/monitoring/`, alert calibration, stress test |
-| to be added | | to be filled in |
+| Member | GitHub | Role | Responsibilities |
+|---|---|---|---|
+| Abdul | AbdulAlbaqami | Data and baselines | Data ingestion and validation, EDA, time-based train/validation/test split, removing leakage columns, baseline models, DVC data versioning |
+| Hoon | jhoonyum | Pipeline and experiment tracking | Prefect training pipeline, model comparison and Optuna tuning, MLflow tracking, model registry with semantic versioning |
+| Szuyu | | Deployment and DevOps | FastAPI service with Pydantic validation, Docker and docker-compose, GitHub Actions CI, README |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift reports, Prometheus/Grafana dashboard and alerts, baseline validation on the clean test set, drift simulation |
+
+All four: slides, final presentation, pull request reviews.
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 

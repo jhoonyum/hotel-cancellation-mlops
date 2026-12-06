@@ -9,10 +9,10 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | Requirement (syllabus) | Status | Evidence / note |
 |---|---|---|
 | Python 3.12 or higher | done | `.python-version` 3.12; CI runs 3.12; all code was run on Python 3.12.3 |
-| Team project; group size announced in class | open | Team roster not recorded yet (README, "Team and contributions") |
+| Team project; group size announced in class | done | Four members, one role each (README, "Team and contributions") |
 | Topic selection and proposal (up to 300 words) due end of week 4 | done | Topic approved by the instructor (reported by Hoon, 2026-11-02) |
 | Final presentation in week 10, 10 minutes, every member states their own engineering contribution | todo | Contributions table in the README must be filled in |
-| Clearly outline which member did which part | todo | Same table |
+| Clearly outline which member did which part | partial | Roles and responsibilities in the README team table; each member confirms their row and adds what they built |
 | Disclose AI tools used (product and version) | done | README, "AI assistance" |
 | Repository "public/accessible" for the slides link | done | Repository is public |
 
@@ -65,5 +65,5 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 
 1. ~~Agree the prediction time and the feature set.~~ Decided 2026-11-25 (`docs/stage1_decisions.md`).
 2. ~~Agree the cost ratio behind the decision threshold.~~ Decided 2026-11-25: r = 2, threshold chosen on validation.
-3. Record the team roster and each member's part.
+3. ~~Record the team roster and each member's part.~~ Roles recorded in the README team table.
 4. ~~Decide repository visibility for submission.~~ The repository is public.
