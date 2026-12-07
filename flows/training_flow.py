@@ -7,6 +7,8 @@
     3 validate   schema check on train + validation (stops the flow) and data-quality counts
                  (logged; rows are kept)
     4 train      fit the baselines on train, score them on validation, one MLflow run each
+      tune       (only with --tune) Optuna search on gradient boosting, every trial an MLflow
+                 run; the best settings become one more candidate, `hgb_tuned` (tune.py)
     5 select     the candidate with the lowest validation cost
     6 register   champion-challenger promotion into the registry (only with --register)
 
@@ -17,6 +19,7 @@ every MLflow run is tagged with the Prefect flow run id.
 Usage, from the repo root:
     python -m flows.training_flow                       # tracks to ./mlflow.db, registers nothing
     python -m flows.training_flow --register --tracking-uri http://localhost:5000
+    python -m flows.training_flow --tune --register     # ... with the tuning step (30 trials)
     prefect server start     # optional, in another terminal: UI at http://127.0.0.1:4200
                              # (then export PREFECT_API_URL=http://127.0.0.1:4200/api)
 Without a server, Prefect starts a temporary local one for the run.
@@ -50,6 +53,7 @@ from src.training.train import (
     lineage,
     train_all,
 )
+from src.training.tune import N_TRIALS, tune
 
 # Tasks pass DataFrames and model results to each other in memory. NO_CACHE: never reuse an
 # earlier run's result (and do not hash a 91,531-row DataFrame to look one up).
@@ -89,15 +93,27 @@ def validate() -> tuple[pd.DataFrame, dict[str, int]]:
     return design, counts
 
 
+def _artifact_location(tracking_uri: str) -> str | None:
+    return DEFAULT_ARTIFACT_LOCATION if tracking_uri == DEFAULT_TRACKING_URI else None
+
+
 @task(cache_policy=NO_CACHE)
 def train(design: pd.DataFrame, tracking_uri: str, tags: dict[str, str]) -> list[dict]:
-    local = tracking_uri == DEFAULT_TRACKING_URI
-    results = train_all(
-        design,
-        tracking_uri,
-        artifact_location=DEFAULT_ARTIFACT_LOCATION if local else None,
-        tags=tags,
-    )
+    return train_all(design, tracking_uri, _artifact_location(tracking_uri), tags=tags)
+
+
+@task(name="tune", cache_policy=NO_CACHE)
+def tune_model(
+    design: pd.DataFrame, tracking_uri: str, tags: dict[str, str], n_trials: int
+) -> dict:
+    result = tune(design, tracking_uri, n_trials, artifact_location=_artifact_location(tracking_uri),
+                  tags=tags)
+    get_run_logger().info("best settings after %d trials: %s", n_trials, result["params"])
+    return result
+
+
+@task(cache_policy=NO_CACHE)
+def select(results: list[dict]) -> dict:
     create_table_artifact(
         [
             {
@@ -113,11 +129,6 @@ def train(design: pd.DataFrame, tracking_uri: str, tags: dict[str, str]) -> list
         key="candidates",
         description="Validation metrics; cost per 1,000 bookings at r = 2 (lower is better).",
     )
-    return results
-
-
-@task(cache_policy=NO_CACHE)
-def select(results: list[dict]) -> dict:
     best = select_best(results)
     get_run_logger().info(
         "best candidate: %s (validation cost %s)", best["candidate"], best["cost_per_1000"]
@@ -140,7 +151,11 @@ def register(best: dict, tracking_uri: str, bump: str) -> str | None:
 
 @flow(name="training-pipeline", log_prints=True)
 def training_flow(
-    tracking_uri: str = DEFAULT_TRACKING_URI, register_model: bool = False, bump: str = "minor"
+    tracking_uri: str = DEFAULT_TRACKING_URI,
+    register_model: bool = False,
+    bump: str = "minor",
+    tune: bool = False,
+    n_trials: int = N_TRIALS,
 ) -> dict:
     """Raw data to (optionally) a new champion. Returns a short summary of the run."""
     if bump not in BUMPS:
@@ -154,6 +169,8 @@ def training_flow(
         "prefect_flow_run_id": str(flow_run.id),
     }
     results = train(design, tracking_uri, tags)
+    if tune:
+        results = [*results, tune_model(design, tracking_uri, tags, n_trials)]
     best = select(results)
     semver = register(best, tracking_uri, bump) if register_model else None
     return {"rows": rows, "best": best["candidate"], "registered": semver}
@@ -170,8 +187,11 @@ def main() -> None:
     parser.add_argument(
         "--bump", choices=BUMPS, default="minor", help="semver part to raise when registering"
     )
+    parser.add_argument("--tune", action="store_true", help="add the Optuna tuning step")
+    parser.add_argument("--trials", type=int, default=N_TRIALS, help="tuning trials")
     args = parser.parse_args()
-    summary = training_flow(args.tracking_uri, register_model=args.register, bump=args.bump)
+    summary = training_flow(args.tracking_uri, register_model=args.register, bump=args.bump,
+                            tune=args.tune, n_trials=args.trials)
     print(summary)
 
 

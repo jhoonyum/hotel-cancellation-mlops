@@ -55,6 +55,16 @@ def test_flow_registers_the_first_champion_and_an_identical_rerun_changes_nothin
     assert len(versions) == 1
 
 
+def test_tuning_adds_a_candidate_next_to_the_baselines(offline):
+    summary = tf.training_flow(offline, register_model=True, tune=True, n_trials=2)
+    mlflow.set_tracking_uri(offline)
+    runs = mlflow.search_runs(experiment_names=["hotel-cancellation"])
+    candidates = set(runs["tags.candidate"].dropna())
+    assert candidates == {"majority", "rule_lead_time", "logreg", "hgb_default", "hgb_tuned"}
+    assert (runs["tags.stage"] == "tuning-trial").sum() == 2
+    assert summary["registered"] == "1.0.0"  # fresh store: the best candidate is the first champion
+
+
 def test_without_register_nothing_is_registered(offline):
     assert tf.training_flow(offline)["registered"] is None
     assert mlflow.MlflowClient(offline).search_registered_models() == []
@@ -82,4 +92,5 @@ def test_a_raw_file_that_fails_its_hash_stops_the_flow(offline, monkeypatch):
 
 def test_only_the_download_step_is_retried():
     assert tf.ingest.retries == 2
-    assert all(t.retries == 0 for t in (tf.split, tf.validate, tf.train, tf.select, tf.register))
+    others = (tf.split, tf.validate, tf.train, tf.tune_model, tf.select, tf.register)
+    assert all(t.retries == 0 for t in others)
