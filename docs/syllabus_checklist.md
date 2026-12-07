@@ -11,7 +11,7 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | Python 3.12 or higher | done | `.python-version` 3.12; CI runs 3.12; all code was run on Python 3.12.3 |
 | Team project; group size announced in class | done | Four members, one role each (README, "Team and contributions") |
 | Topic selection and proposal (up to 300 words) due end of week 4 | done | Topic approved by the instructor (reported by Hoon, 2026-11-02) |
-| Final presentation in week 10, 10 minutes, every member states their own engineering contribution | done | 17-slide deck with speaker notes; each member presents their own stage and states their contribution on the "Team contributions" slide |
+| Final presentation in week 10, 10 minutes, every member states their own engineering contribution | done | 20-slide deck with speaker notes; each member presents their own stage and states their contribution on the "Team contributions" slide |
 | Clearly outline which member did which part | done | README team table: each member's role and what they built, with PR numbers; same on the "Team contributions" slide |
 | Disclose AI tools used (product and version) | done | README, "AI assistance" |
 | Repository "public/accessible" for the slides link | done | Repository is public |
@@ -25,7 +25,7 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | 1c | Train/test split; test set isolated until production validation | done | `src/data/splits.py`, `make_splits.py`; test file in `data/holdout/`; `load_design_data` returns train and val only; split hashes in `docs/split_manifest.json`; tests in `tests/test_splits.py`. Disclosure about an earlier look at the test split: `docs/eda_findings.md`, section 0 |
 | 1 | Baselines | done | Majority class (333.7), lead-time rule (316.5), logistic regression (265.1) and untuned gradient boosting (255.5, v1.0.0) are tracked MLflow runs on validation (#5); the untuned model is the baseline a champion must beat (`docs/stage1_decisions.md`, section 6) |
 | 2a | Automated orchestrator for preprocessing and training | done | Prefect flow `flows/training_flow.py`: download, split check, data checks, optional tuning, train, select, register (#11); screenshots in `docs/screenshots/` |
-| 2b | Experiment tracking and model logging (MLflow or similar), AutoML optional | done | MLflow runs with parameters, metrics, git commit, data hashes and the fitted pipeline (#5); Optuna search, 30 trials (#12) |
+| 2b | Experiment tracking and model logging (MLflow or similar), AutoML optional | done | MLflow runs with parameters, metrics, git commit, data hashes and the fitted pipeline (#5); Optuna search, 30 trials (#12); algorithm search on slide 9 (`docs/figures/fig9_algorithm_search.png`) |
 | 2c | Finalized model in a registry with semantic versioning | done | MLflow Model Registry `hotel-cancellation-model`, `champion` alias, semver and threshold tags, champion-challenger promotion (#6). Frozen champion: registry version 2, v1.1.0, threshold 0.74 |
 | 3a | Package the registered model and deploy (Docker with FastAPI, Flask or BentoML) | done | FastAPI service (#7) in Docker, MLflow server and API in docker compose (#8); Prometheus and Grafana added in #16 |
 | 3b | Accept test inputs and return real-time predictions | done | `/predict` and `/predict_batch` return probability, label, threshold and model version; 12,828 validation bookings through the container match the model exactly (`docs/screenshots/api_*`) |
@@ -40,25 +40,25 @@ Status key: **done** = in the repository and checked; **partial** = started, see
 | GitHub: fully commented source code with check-in and PR logs | done | All work through feature branches and reviewed pull requests (#1–#22); CI runs ruff, pytest and the Docker build |
 | GitHub: README explaining how to run and reproduce the whole pipeline locally | done | README: Quickstart (local) and Run with Docker, from the raw download to the test-split production check |
 | GitHub: dependency file (requirements.txt, environment.yaml or Dockerfile) | done | `requirements.txt`, `requirements-dev.txt`, `docker/Dockerfile`, `docker-compose.yml` |
-| Slides (one per team): problem statement and EDA | done | Slides 2, 4, 5 |
-| Slides: evaluation metric justification | done | Slides 2 and 6 |
-| Slides: system architecture diagram (training and deployment) | done | Slide 3 |
-| Slides: experiment tracking dashboard showing algorithm selection | done | Slides 7 and 8 (MLflow runs, registry versions) |
-| Slides: deployment and monitoring demo or screenshots | done | Slides 9, 10 and 14 (API, alert rules, Grafana during the test run) |
-| Slides: drift analysis, visual evidence of monitoring reacting to corrupted data | done | Slides 11–14: test-split baseline, stress test table, live alerts and Grafana |
+| Slides (one per team): problem statement and EDA | done | Slides 2, 3, 5, 6 |
+| Slides: evaluation metric justification | done | Slides 2 and 7 |
+| Slides: system architecture diagram (training and deployment) | done | Slide 4 |
+| Slides: experiment tracking dashboard showing algorithm selection | done | Slides 8, 9 and 10 (MLflow runs, algorithm search with Optuna, registry versions) |
+| Slides: deployment and monitoring demo or screenshots | done | Slides 11, 12, 16 and 17 (API, alert rules, Grafana during the test run, demo video of steps 7 and 9: `docs/demo/demo_steps_7_9.mp4`) |
+| Slides: drift analysis, visual evidence of monitoring reacting to corrupted data | done | Slides 13–17: test-split baseline, stress test table, live alerts and Grafana, demo video |
 | Slides: visible link to the repository | done | Title, contributions and closing slides |
 
 ## 4. Grading list (each item 5 points)
 
 | Item | Where it stands |
 |---|---|
-| a. Problem statement and system architecture | done: README, slides 2–3 |
+| a. Problem statement and system architecture | done: README, slides 2–4 |
 | b. Data ingestion and baselines | done: verified download, time split with an isolated test set, four tracked baselines (#1, #4, #5) |
 | c. Pipeline automation and experiment tracking | done: Prefect flow, MLflow tracking and registry, Optuna (#5, #6, #11, #12) |
 | d. Containerization and deployment | done: FastAPI in Docker, docker compose with MLflow, Prometheus and Grafana (#7, #8, #16) |
 | e. Monitoring and drift engineering | done: calibrated drift and quality alerts, prediction log and live metrics, baseline validation and stress test on the test split through the deployed API (#9, #10, #14–#22) |
 | f. GitHub usage and repository structure | done: feature branches, reviewed pull requests, CI, tests, modular `src/` |
-| g. Challenges and future work | done: slide 15; `docs/eda_findings.md` sections 8–9, `docs/stress_test.md` |
+| g. Challenges and future work | done: slide 18; `docs/eda_findings.md` sections 8–9, `docs/stress_test.md` |
 | h. Presentation and team collaboration | done: one deck, each member presents their stage; PR reviews across members |
 
 ## 5. Open decisions
