@@ -15,10 +15,10 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 |---|---|
 | Data ingestion (verified download) and time-based split with an isolated test set | done |
 | EDA (train and validation only), column timing audit, clean-data drift check | done, see [`docs/eda_findings.md`](docs/eda_findings.md) |
-| Experiment tracking (MLflow): baselines and an Optuna search on validation, charts on the tuned run | in progress, see Training pipeline |
-| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress: v1.0.0 = untuned gradient boosting (cost 255.5), v1.1.0 = tuned (cost 248.4) |
-| Orchestration (Prefect): one flow from the raw file to the registry, with data checks | in progress, see Training pipeline |
-| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
+| Experiment tracking (MLflow): baselines and an Optuna search on validation, charts on the tuned run | done, see Training pipeline |
+| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | done: v1.0.0 = untuned gradient boosting (cost 255.5), v1.1.0 = tuned (cost 248.4, threshold 0.74), the frozen champion (registry version 2) |
+| Orchestration (Prefect): one flow from the raw file to the registry, with data checks | done, see Training pipeline |
+| Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch`, `/metrics` | done, runs locally and in Docker (see Run with Docker) |
 | Monitoring and drift simulation | done: drift report and input quality checks with alerts calibrated on clean data, Prometheus and Grafana, baseline validation and stress test on the test split through the deployed API, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md), [`docs/stress_test.md`](docs/stress_test.md) and [`docs/dashboard.md`](docs/dashboard.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
@@ -37,7 +37,7 @@ Main EDA results (details and caveats in the findings document):
 - Evidently's default drift settings flag 39% to 50% of columns on clean validation data, so a "30% of
   columns drifted" alert would fire on clean traffic. Alert levels must be calibrated on clean runs.
 
-## Quickstart (stages implemented so far)
+## Quickstart
 
 Requires Python 3.12 or newer.
 
@@ -57,6 +57,10 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.
 python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
 python -m src.monitoring.simulate      # docs/stress_test_results.json and fig8 (about 1 min)
 python -m src.monitoring.production --api http://127.0.0.1:8000  # the same, through the running API (validation)
+# Test split, once, with the frozen champion (needs the API from Run with Docker and its log):
+# python -m src.monitoring.production --api http://127.0.0.1:8000 --tracking-uri http://127.0.0.1:5000 \
+#     --log logs/predictions.jsonl --split test --confirm-holdout
+# Results: docs/production_check_test.json, docs/production_performance_test.json, docs/stress_test.md
 pytest -q && ruff check .
 ```
 
@@ -163,7 +167,7 @@ flows/           training_flow.py     Prefect flow: download, split check, data 
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
                  prometheus/          scrape config and alert rules on the API's metrics
                  grafana/             dashboard and provisioning (docs/dashboard.md)
-docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
+docker-compose.yml                    MLflow server, API, Prometheus and Grafana on one network (see Run with Docker)
 tests/                                pytest suite
 docs/                                 findings, checklist, split manifest, figures
 .github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
@@ -173,10 +177,10 @@ docs/                                 findings, checklist, split manifest, figur
 
 | Member | GitHub | Role | Responsibilities |
 |---|---|---|---|
-| Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); reviews of #5–#12 |
-| Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12) |
-| Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose |
-| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), baseline validation and stage 5 on the test split |
+| Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); metric series fixes (#17, #18); reviews of #5–#22 |
+| Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12); test-split run and performance from the prediction log (#19, #21) |
+| Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose with alert rules (#16) |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), production check through the API (#15), baseline validation and stage 5 on the test split (#20, #22); first Grafana dashboard draft |
 
 All four: slides, final presentation, pull request reviews.
 
@@ -185,7 +189,8 @@ The syllabus asks every member to state their own engineering contribution in th
 ## AI assistance
 
 Code, documentation and analysis in this repository were produced with the assistance of Claude
-(Anthropic), model `claude-sonnet-5-5`, through Claude Code. Commits carry a `Co-Authored-By` trailer.
+(Anthropic), models Claude Opus 5.5 (`claude-opus-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), through
+Claude Code. Commits made with it carry a `Co-Authored-By` trailer naming the model.
 
 ## References
 
