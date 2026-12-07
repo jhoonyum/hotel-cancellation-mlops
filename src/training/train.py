@@ -31,6 +31,7 @@ from sklearn.pipeline import Pipeline
 from src.data.columns import DEFAULT_FEATURES, TARGET
 from src.data.splits import PROCESSED_DIR, REPO_ROOT, load_design_data
 from src.ingestion.download import sha256_of
+from src.training.charts import log_charts
 from src.training.evaluate import confusion, evaluate
 from src.training.models import make_model
 from src.training.registry import (
@@ -87,35 +88,44 @@ def lineage(processed_dir: Path = PROCESSED_DIR) -> dict[str, str]:
     }
 
 
+def split_design(design: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Train and validation rows of `load_design_data()` output; refuses any other split."""
+    found = set(design["split"])
+    if found != {"train", "val"}:  # training must never see the holdout
+        raise ValueError(f"expected train and val rows only, got {sorted(found)}")
+    return design[design["split"] == "train"], design[design["split"] == "val"]
+
+
 def train_all(
     design: pd.DataFrame,
     tracking_uri: str,
     artifact_location: str | None = None,
     tags: dict[str, str] | None = None,
     r: float = COST_RATIO,
+    models: dict[str, BaseEstimator] | None = None,
+    stage: str = "baseline",
+    charts: bool = False,
 ) -> list[dict]:
     """Fit every candidate on train, score it on val, log one MLflow run each.
 
     `design` is the output of `load_design_data()`. `artifact_location` is used only when
-    the experiment does not exist yet. Returns one dict per candidate with its run id,
-    model URI and validation metrics.
+    the experiment does not exist yet. `models` defaults to the baselines (`candidates()`);
+    `charts` adds the validation charts (charts.py) to each run. Returns one dict per
+    candidate with its run id, model URI and validation metrics.
     """
-    found = set(design["split"])
-    if found != {"train", "val"}:  # training must never see the holdout
-        raise ValueError(f"expected train and val rows only, got {sorted(found)}")
-    train, val = design[design["split"] == "train"], design[design["split"] == "val"]
+    train, val = split_design(design)
     x_tr, y_tr = train[DEFAULT_FEATURES], train[TARGET].to_numpy()
     x_va, y_va = val[DEFAULT_FEATURES], val[TARGET].to_numpy()
 
     mlflow.set_tracking_uri(tracking_uri)
     experiment_id = _experiment_id(EXPERIMENT, artifact_location)
     results = []
-    for name, model in candidates().items():
+    for name, model in (candidates() if models is None else models).items():
         model.fit(x_tr, y_tr)
         p = model.predict_proba(x_va)[:, 1]
         metrics = evaluate(y_va, p, r)
         with mlflow.start_run(experiment_id=experiment_id, run_name=name) as run:
-            mlflow.set_tags({**(tags or {}), "candidate": name, "stage": "baseline"})
+            mlflow.set_tags({**(tags or {}), "candidate": name, "stage": stage})
             mlflow.log_params(
                 {
                     "candidate": name,
@@ -138,6 +148,8 @@ def train_all(
                 input_example=x_va.head(5),
                 skops_trusted_types=SKOPS_TRUSTED_TYPES,
             )
+            if charts:
+                log_charts(model, x_va, y_va, metrics["threshold"], r)
         results.append(
             {
                 "candidate": name,
