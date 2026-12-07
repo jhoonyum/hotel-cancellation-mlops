@@ -23,6 +23,8 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
+Demo video of steps 7 and 9 (2 minutes, no audio): [`docs/demo/demo_steps_7_9.mp4`](docs/demo/demo_steps_7_9.mp4). The clean test split, then 15 corrupted versions of it, sent through the deployed API on the docker compose stack with the frozen champion v1.1.0; Grafana and Prometheus react, and the clean batch is scored against its true labels (cost 318.0 per 1,000 bookings, PR-AUC 0.771).
+
 Stage 1 decisions for training, in [`docs/stage1_decisions.md`](docs/stage1_decisions.md): score active
 bookings before arrival, `DEFAULT_FEATURES` (`STRICT` without `deposit_type`, 18 columns),
 false-positive cost twice a false negative, decision threshold chosen on validation (0.77 for the untuned
