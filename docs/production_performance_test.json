@@ -1,0 +1,33 @@
+{
+  "model": {
+    "tracking_uri": "http://127.0.0.1:5000",
+    "model": "hotel-cancellation-model",
+    "version": "2",
+    "semver": "1.1.0",
+    "threshold": 0.74,
+    "run_id": "46fe3c84238e468bb059106cce9ac34e"
+  },
+  "split": "test",
+  "rows": {
+    "test": 27859,
+    "scored": 27859,
+    "rejected": 0
+  },
+  "threshold": 0.74,
+  "cost_ratio": 2.0,
+  "pr_auc": 0.7712,
+  "roc_auc": 0.8042,
+  "flagged_share": 0.2134,
+  "precision": 0.8128,
+  "recall": 0.4214,
+  "cost_per_1000": 318.0,
+  "tp": 4831,
+  "fp": 1113,
+  "fn": 6633,
+  "tn": 15282,
+  "cost_per_1000_flag_nothing": 411.5,
+  "validation": {
+    "cost_per_1000": 248.4,
+    "pr_auc": 0.7374
+  }
+}

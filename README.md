@@ -158,6 +158,7 @@ src/monitoring/  drift.py             Evidently drift report on the model inputs
                  corruptions.py       corruption scenarios for the stress test
                  simulate.py          stress test dry run on validation data
                  production.py        sends batches through the API and monitors what it scored
+                 performance.py       test-split cost, precision and recall from the API's prediction log
 flows/           training_flow.py     Prefect flow: download, split check, data checks, train, select, register
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
                  prometheus/          scrape config and alert rules on the API's metrics
