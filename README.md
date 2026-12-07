@@ -109,6 +109,7 @@ champion into the server.
 docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
 python -m flows.training_flow --register --tracking-uri http://localhost:5000         # v1.0.0: untuned
 python -m flows.training_flow --tune --register --tracking-uri http://localhost:5000  # v1.1.0: tuned
+mkdir -p logs && chmod 777 logs    # prediction log folder, writable by the container (needed on Linux)
 docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
 curl http://localhost:8000/health
 docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
@@ -119,6 +120,10 @@ history (v1.0.0 untuned, v1.1.0 tuned); the tuned settings can differ slightly b
 Training pipeline). The API loads the champion when it starts and refuses to start
 while the registry has none (`docker compose logs api` shows why). After registering a new champion, run
 `docker compose restart api`.
+The API appends every scored booking to `logs/predictions.jsonl` on your machine (a bind mount) and
+serves Prometheus metrics at http://localhost:8000/metrics. The container runs as an unprivileged user,
+so on Linux the `logs/` folder must exist and be writable before the API starts; otherwise the API
+refuses to start and `docker compose logs api` says so.
 The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
 
 ## Repository layout

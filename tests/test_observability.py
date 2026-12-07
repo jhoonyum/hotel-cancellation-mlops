@@ -59,7 +59,7 @@ def test_rejected_requests_are_counted_and_not_logged(served):
     assert client.post("/predict", json=bad).status_code == 422
     assert metric(client, "api_rejected_requests_total", endpoint="/predict") == 1
     assert metric(client, "api_requests_total", endpoint="/predict", status="422") == 1
-    assert not log.exists()  # nothing was scored
+    assert log.read_text() == ""  # nothing was scored
 
 
 def test_unseen_category_is_counted(served):
@@ -83,3 +83,29 @@ def test_metrics_endpoint_is_plain_prometheus_text(served):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/plain")
     assert "api_requests_total" in response.text
+
+def test_a_failed_log_write_does_not_fail_the_prediction(served):
+    """The log path turns into a folder after startup, so every write raises an OSError."""
+    client, log = served
+    log.unlink()
+    log.mkdir()
+    response = client.post("/predict_batch", json={"bookings": synthetic_bookings(3)})
+    assert response.status_code == 200
+    assert metric(client, "prediction_log_errors_total") == 3
+    total = sum(metric(client, "predictions_total", label=x) for x in ("0", "1"))
+    assert total == 3  # counted once the write was handled, even though it failed
+
+
+def test_refuses_to_start_when_the_log_cannot_be_written(uri, tmp_path):
+    blocker = tmp_path / "not-a-folder"
+    blocker.write_text("")
+    app = create_app(uri, NAME, prediction_log=blocker / "predictions.jsonl")
+    with pytest.raises(RuntimeError, match="chmod 777 logs"), TestClient(app):
+        pass
+
+
+def test_building_the_app_creates_no_log_folder(uri, tmp_path):
+    """Importing src.serving.app builds an app; that alone must not create logs/."""
+    log = tmp_path / "logs" / "predictions.jsonl"
+    create_app(uri, NAME, prediction_log=log)
+    assert not log.parent.exists()

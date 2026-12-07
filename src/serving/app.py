@@ -20,7 +20,9 @@ sklearn's default 0.5.
 Monitoring: every scored booking is appended to the prediction log (JSON Lines, path from
 PREDICTION_LOG, default logs/predictions.jsonl), and every request is counted by endpoint
 and status code. Requests rejected by input validation (HTTP 422) and category values the
-model never saw in training have their own counters.
+model never saw in training have their own counters. The app refuses to start when the
+prediction log cannot be written; a write that fails later is counted
+(prediction_log_errors_total) and the prediction is still returned.
 """
 
 from __future__ import annotations
@@ -72,6 +74,7 @@ def create_app(
             )
         app.state.champion = champion
         app.state.known = known_categories(champion.model)
+        obs.check_writable()  # RuntimeError if the log cannot be written: do not start
         yield
 
     app = FastAPI(

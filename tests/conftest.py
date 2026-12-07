@@ -1,7 +1,15 @@
+import os
+
 import pytest
 
 from src.training.train import train_all
 from tests.synthetic import synthetic_design
+
+
+@pytest.fixture(scope="session", autouse=True)
+def prediction_log_in_tmp(tmp_path_factory):
+    """Apps built without an explicit log path write to a temporary folder, not to logs/."""
+    os.environ["PREDICTION_LOG"] = str(tmp_path_factory.mktemp("logs") / "predictions.jsonl")
 
 
 @pytest.fixture(scope="session")
