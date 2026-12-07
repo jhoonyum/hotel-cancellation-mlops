@@ -172,3 +172,18 @@ def test_served_model_refuses_a_stale_api(tracked, client):
         prod.served_model(uri, stale, NAME)
     with pytest.raises(LookupError):
         prod.served_model(uri, stale, "t-no-such-model")
+
+
+class DroppingClient(LoggingClient):
+    """Scores every booking but loses the log lines, as #10 does when a write fails."""
+
+    def post(self, url, json=None):
+        return self.inner.post(url, json=json)
+
+
+def test_a_log_that_misses_scored_rows_stops_the_check(client, frames, tmp_path):
+    train, val, profile = frames
+    log = tmp_path / "predictions.jsonl"
+    log.touch()
+    with pytest.raises(RuntimeError, match="prediction_log_errors_total"):
+        prod.check_one(DroppingClient(client, log), train, val, profile, log_path=log)

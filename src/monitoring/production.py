@@ -205,6 +205,15 @@ def check_one(
     if log_path is not None:
         scored = read_prediction_log(log_path, offset) if log_path.exists() else pd.DataFrame()
         source = "prediction log"
+        if len(scored) != len(sent.accepted):
+            # A failed write still returns the prediction (PR #10 counts it in
+            # prediction_log_errors_total); other traffic adds lines. Either way the log is
+            # not this batch, so stop rather than monitor the wrong rows.
+            raise RuntimeError(
+                f"the prediction log gained {len(scored)} lines but the API scored "
+                f"{len(sent.accepted)} bookings: check prediction_log_errors_total on /metrics "
+                "and that nothing else is sending to the API"
+            )
     else:
         scored = pd.DataFrame(sent.accepted)
         source = "accepted rows"
@@ -221,7 +230,7 @@ def check_one(
         "api": sent.to_dict(),
         "monitored_rows": len(scored),
         "monitored_from": source,
-        "log_matches_api": None if log_path is None else len(scored) == len(sent.accepted),
+        "log_matches_api": None if log_path is None else True,  # a mismatch stops the check
         "monitor": monitor,
     }
 
