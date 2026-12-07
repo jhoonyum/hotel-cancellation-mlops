@@ -5,6 +5,8 @@
 #                                           # 2. train on your machine, register a champion
 #   mkdir -p logs && chmod 777 logs         # 3. prediction log folder (see the api service)
 #   docker compose up -d --build api        # 4. serve it, docs at http://localhost:8000/docs
+#   docker compose up -d prometheus grafana  # 5. live monitoring: Grafana http://localhost:3000,
+#                                           #    alerts http://localhost:9090/alerts
 #
 # The API refuses to start while the registry has no champion (src/serving/app.py), so run
 # step 2 before step 4 on a fresh volume. After registering a new champion, restart the API:
@@ -54,6 +56,30 @@ services:
     depends_on:
       mlflow:
         condition: service_healthy
+
+  # Live monitoring (docs/dashboard.md): Prometheus scrapes the API's /metrics every 15 s and
+  # evaluates the alert rules; Grafana shows the dashboard. Neither waits for the API, so an
+  # API that is down shows up as the ApiDown alert instead of blocking the stack.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./docker/prometheus:/etc/prometheus:ro  # prometheus.yml (scrape config) and alerts.yml
+    ports:
+      - "9090:9090"  # alerts at http://localhost:9090/alerts
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      # Local demo: open the dashboard without logging in (read-only). Log in as admin/admin to edit.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"  # dashboard at http://localhost:3000, folder "Hotel cancellation"
+    depends_on:
+      - prometheus
 
 volumes:
   mlflow-data:

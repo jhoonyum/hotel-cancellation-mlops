@@ -113,6 +113,7 @@ python -m flows.training_flow --tune --register --tracking-uri http://localhost:
 mkdir -p logs && chmod 777 logs    # prediction log folder, writable by the container (needed on Linux)
 docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
 curl http://localhost:8000/health
+docker compose up -d prometheus grafana  # live monitoring, see below
 docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
 ```
 
@@ -126,6 +127,11 @@ serves Prometheus metrics at http://localhost:8000/metrics. The container runs a
 so on Linux the `logs/` folder must exist and be writable before the API starts; otherwise the API
 refuses to start and `docker compose logs api` says so.
 The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
+
+Live monitoring: Prometheus scrapes `/metrics` every 15 seconds and evaluates the alert rules in
+`docker/prometheus/alerts.yml` (alerts at http://localhost:9090/alerts). Grafana shows the dashboard at
+http://localhost:3000 in the folder "Hotel cancellation", without a login. What each panel and alert
+means: [`docs/dashboard.md`](docs/dashboard.md).
 
 ## Repository layout
 

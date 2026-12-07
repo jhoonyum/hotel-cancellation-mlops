@@ -29,26 +29,12 @@ rejection count would be a useful extra metric in the API.
 
 ## Running it
 
-The compose services are not in this change; they belong with the deployment (`docker-compose.yml`).
-A suggestion for those services:
+The `prometheus` and `grafana` services are in `docker-compose.yml`. After the API is up:
 
-```yaml
-  prometheus:
-    image: prom/prometheus:v3.5.0
-    volumes:
-      - ./docker/prometheus:/etc/prometheus:ro
-    ports: ["9090:9090"]
-    depends_on: [api]
-
-  grafana:
-    image: grafana/grafana:12.1.0
-    volumes:
-      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports: ["3000:3000"]
-    depends_on: [prometheus]
+```bash
+docker compose up -d prometheus grafana
 ```
 
-Once they run: Grafana at http://localhost:3000 (folder "Hotel cancellation"), alerts at
-http://localhost:9090/alerts. Not tried yet: neither Docker nor Prometheus was available where these files
-were written. The image versions above need checking before use.
+Grafana at http://localhost:3000 (folder "Hotel cancellation", no login needed to view; admin/admin to
+edit), Prometheus targets at http://localhost:9090/targets (the `api` job should be UP) and alerts at
+http://localhost:9090/alerts. Prometheus does not wait for the API, so a stopped API shows as `ApiDown`.
