@@ -120,6 +120,8 @@ def test_labeled_series_start_at_zero_before_any_request(served):
         'api_rejected_requests_total{endpoint="/predict_batch"} 0.0',
         'unseen_category_total{column="hotel"} 0.0',
         'unseen_category_total{column="meal"} 0.0',
+        'api_requests_total{endpoint="/predict",status="500"} 0.0',
+        'api_requests_total{endpoint="/predict_batch",status="500"} 0.0',
     ):
         assert line in text, line
     assert 'predictions_total{label="1",semver=' in text

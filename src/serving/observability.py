@@ -73,6 +73,7 @@ class Observability:
         """
         for endpoint in ("/predict", "/predict_batch"):
             self.rejected.labels(endpoint)
+            self.requests.labels(endpoint, "500")  # ApiServerErrors: the first 5xx burst counts
         for column in columns:
             self.unseen.labels(column=column)
         for label in ("0", "1"):
