@@ -3,10 +3,11 @@
 #   docker compose up -d mlflow             # 1. registry, UI at http://localhost:5000
 #   python -m src.training.train --register --tracking-uri http://localhost:5000
 #                                           # 2. train on your machine, register a champion
-#   docker compose up -d --build api        # 3. serve it, docs at http://localhost:8000/docs
+#   mkdir -p logs && chmod 777 logs         # 3. prediction log folder (see the api service)
+#   docker compose up -d --build api        # 4. serve it, docs at http://localhost:8000/docs
 #
 # The API refuses to start while the registry has no champion (src/serving/app.py), so run
-# step 2 before step 3 on a fresh volume. After registering a new champion, restart the API:
+# step 2 before step 4 on a fresh volume. After registering a new champion, restart the API:
 #   docker compose restart api
 #
 # `docker compose down` keeps the registry (volume mlflow-data); `down -v` deletes it.
@@ -45,6 +46,11 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
     ports:
       - "8000:8000"
+    volumes:
+      # Prediction log on the host, read by the monitoring scripts. The container runs as uid
+      # 10001, so on Linux ./logs must exist and be writable first (step 3 above); Docker
+      # would otherwise create it owned by root and the API refuses to start.
+      - ./logs:/app/logs
     depends_on:
       mlflow:
         condition: service_healthy
