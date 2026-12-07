@@ -83,6 +83,7 @@ def test_prediction_log_is_read_from_an_offset(tmp_path):
         f.write(json.dumps(line | {"booking": {"adr": 2.0}}) + "\n")
     rows = prod.read_prediction_log(log, offset)
     assert rows["adr"].tolist() == [2.0]
+    assert prod.read_prediction_log(log, 0, offset)["adr"].tolist() == [1.0]  # up to `end`
     assert rows["log_semver"].tolist() == ["1.0.0"]
 
 
@@ -143,6 +144,12 @@ def test_monitor_reads_the_prediction_log_when_given(client, frames, tmp_path):
     second = prod.check_one(logging_client, train, adults_negated(val, 0.1), profile, log)
     assert first["monitored_from"] == "prediction log" and first["log_matches_api"]
     assert second["monitored_rows"] == 90 and second["log_matches_api"]  # only this run's lines
+    # Each batch's byte range in the log reads back exactly its own lines, in order.
+    assert first["log_bytes"][1] == second["log_bytes"][0]
+    for result in (first, second):
+        rows = prod.read_prediction_log(log, *result["log_bytes"])
+        assert len(rows) == result["monitored_rows"]
+    assert prod.read_prediction_log(log, *first["log_bytes"])["adr"].tolist() == val["adr"].tolist()
 
 
 def test_production_check_runs_the_control_and_the_scenarios(client, frames):
