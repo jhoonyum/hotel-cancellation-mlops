@@ -15,11 +15,11 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 |---|---|
 | Data ingestion (verified download) and time-based split with an isolated test set | done |
 | EDA (train and validation only), column timing audit, clean-data drift check | done, see [`docs/eda_findings.md`](docs/eda_findings.md) |
-| Experiment tracking (MLflow): baseline runs on validation | in progress, see Quickstart |
-| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress, v1.0.0 = untuned gradient boosting |
-| Orchestration | not started |
+| Experiment tracking (MLflow): baselines and an Optuna search on validation, charts on the tuned run | in progress, see Training pipeline |
+| Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress: v1.0.0 = untuned gradient boosting (cost 255.5), v1.1.0 = tuned (cost 248.4) |
+| Orchestration (Prefect): one flow from the raw file to the registry, with data checks | in progress, see Training pipeline |
 | Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
-| Monitoring and drift simulation | not started |
+| Monitoring and drift simulation | in progress: offline drift report and input quality checks with calibrated alerts, stress test dry run on validation, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) and [`docs/stress_test.md`](docs/stress_test.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
@@ -54,6 +54,8 @@ python -m src.training.train           # baselines, one MLflow run each (mlflow.
 python -m src.training.train --register  # ... and make the best run champion if it beats the current one
 uvicorn src.serving.app:app --port 8000  # serve the champion; try it at http://127.0.0.1:8000/docs
 mlflow ui --backend-store-uri sqlite:///mlflow.db  # compare runs at http://127.0.0.1:5000
+python -m src.monitoring.calibrate     # docs/drift_calibration.json (about 2.5 min)
+python -m src.monitoring.simulate      # docs/stress_test_results.json and fig8 (about 1 min)
 pytest -q && ruff check .
 ```
 
@@ -61,22 +63,62 @@ Split (by arrival date): train up to 2016-12-31, validation 2017-01-01 to 2017-0
 onward. The test file is written to `data/holdout/` and no code reads it before production validation.
 `data/` is not committed.
 
+## Training pipeline (Prefect)
+
+One command takes a fresh clone from the raw file to a registered champion:
+
+```bash
+python -m flows.training_flow --register          # add --tracking-uri http://localhost:5000 for the Docker server
+python -m flows.training_flow --tune --register   # ... with the Optuna tuning step (30 trials, about 2 min)
+```
+
+The flow runs six steps, each a Prefect task: download the raw file (verified by SHA-256, retried on
+network errors), rebuild the split and compare it with `docs/split_manifest.json`, check the data, train
+the baselines (one MLflow run each), pick the lowest validation cost, and register it if it beats the
+current champion. The data check stops the run on a schema problem (missing column, non-numeric value,
+target not 0/1) and counts, but keeps, suspicious rows such as a negative price or a booking with no
+guests (`docs/eda_findings.md`, section 2). The counts are attached to the flow run and tagged on every
+MLflow run, together with the Prefect flow run id.
+
+With `--tune`, an Optuna search with a fixed seed tries 30 settings of
+the gradient-boosting classifier, each trial a child MLflow run under one `tune_hgb` run, and maximizes
+validation PR-AUC. The best settings are refit as one more candidate, `hgb_tuned`, logged with four charts
+(precision-recall curve, cost by threshold, confusion matrix, permutation importance). Only the classifier's
+settings change, so the input schema and the API stay the same and a winner is a minor version. Selection
+and registration still use validation cost at r = 2: the tuned model costs 248.4 per 1,000 bookings
+against 255.5 for the untuned one and is registered as v1.1.0. Both numbers are measured on the validation
+rows used to choose the model, so they are optimistic; the test split gives the honest number.
+
+The seed makes a rerun on the same machine pick the same settings, but not a run on another machine:
+floating-point and threading differences in the boosting fits change the search path (on a 2-core Linux
+machine the tuned model had threshold 0.76 and cost 250.3). The reference champion for the production
+check is therefore one registered v1.1.0 (threshold 0.74, cost 248.4), not a rerun.
+
+To watch runs in the Prefect UI, start `prefect server start` in another terminal and
+`export PREFECT_API_URL=http://127.0.0.1:4200/api` before running the flow (UI at http://127.0.0.1:4200).
+Without a server, Prefect starts a temporary one for the run. Screenshots of runs, MLflow and the
+registry are in [`docs/screenshots/`](docs/screenshots/).
+
 ## Run with Docker
 
 Requires Docker with Compose v2 (for example Docker Desktop). The MLflow server (tracking and model
-registry) and the API run in containers; training runs on your machine (after the data steps in the
-Quickstart) and registers its champion into the server.
+registry) and the API run in containers; the training flow runs on your machine and registers its
+champion into the server.
 
 ```bash
 docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
-python -m src.training.train --register --tracking-uri http://localhost:5000
+python -m flows.training_flow --register --tracking-uri http://localhost:5000         # v1.0.0: untuned
+python -m flows.training_flow --tune --register --tracking-uri http://localhost:5000  # v1.1.0: tuned
 docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
 curl http://localhost:8000/health
 docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
 ```
 
-The API loads the champion when it starts and refuses to start while the registry has none
-(`docker compose logs api` shows why). After registering a new champion, run `docker compose restart api`.
+On an empty registry the first winner becomes v1.0.0, so the two training runs rebuild the same version
+history (v1.0.0 untuned, v1.1.0 tuned); the tuned settings can differ slightly between machines (see
+Training pipeline). The API loads the champion when it starts and refuses to start
+while the registry has none (`docker compose logs api` shows why). After registering a new champion, run
+`docker compose restart api`.
 The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
 
 ## Repository layout
@@ -86,14 +128,24 @@ src/ingestion/   download.py          verified download of the raw CSV
 src/data/        columns.py           column groups and feature sets
                  splits.py            time-based split, design-data loader (train + val only)
                  make_splits.py       writes the split files and docs/split_manifest.json
+                 validation.py        data checks before training: schema (stops) and quality counts
 src/eda/         run_eda.py           EDA, drift check, exploratory baselines, figures
                  decision_analysis.py cost ratio and threshold evidence for the stage 1 decisions
 src/training/    models.py            model recipes: one sklearn Pipeline (preprocessing + model)
                  evaluate.py          cost at r = 2, cost-minimizing threshold, validation metrics
                  train.py             trains the baselines and logs each run to MLflow
                  registry.py          champion-challenger registration, semver, load_champion()
+                 tune.py              Optuna search on gradient boosting, every trial an MLflow run
+                 charts.py            validation charts logged with a candidate (PR curve, cost, ...)
 src/serving/     app.py               FastAPI app serving the champion (threshold from the registry)
                  schemas.py           request/response shapes; what is rejected (422) and what is scored
+src/monitoring/  drift.py             Evidently drift report on the model inputs, calibrated alert
+                 quality.py           input checks against a train profile (schema, ranges, categories)
+                 monitor.py           one batch check: quality first, then drift
+                 calibrate.py         picks every alert level on clean validation data
+                 corruptions.py       corruption scenarios for the stress test
+                 simulate.py          stress test dry run on validation data
+flows/           training_flow.py     Prefect flow: download, split check, data checks, train, select, register
 docker/          Dockerfile           image for the prediction API (the model is loaded from MLflow at startup)
 docker-compose.yml                    MLflow server and the API on one network (see Run with Docker)
 tests/                                pytest suite
@@ -101,15 +153,16 @@ docs/                                 findings, checklist, split manifest, figur
 .github/workflows/ci.yml              ruff and pytest on Python 3.12; builds the API image
 ```
 
-Planned (added as the stages land): `flows/` (orchestration),
-`src/monitoring`, `scripts/` (drift simulation).
-
 ## Team and contributions
 
-| Member | GitHub | Contribution |
-|---|---|---|
-| Hoon | jhoonyum | to be filled in |
-| to be added | | to be filled in |
+| Member | GitHub | Role | Responsibilities |
+|---|---|---|---|
+| Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); reviews of #5–#12 |
+| Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12) |
+| Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), baseline validation and stage 5 on the test split |
+
+All four: slides, final presentation, pull request reviews.
 
 The syllabus asks every member to state their own engineering contribution in the presentation.
 
