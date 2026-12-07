@@ -1,0 +1,767 @@
+{
+  "scope": "train as reference, validation windows as current; data/holdout/ is never read",
+  "evidently_version": "0.7.23",
+  "monitored_columns": [
+    "lead_time",
+    "stays_in_weekend_nights",
+    "stays_in_week_nights",
+    "adults",
+    "children",
+    "babies",
+    "is_repeated_guest",
+    "previous_cancellations",
+    "adr",
+    "total_of_special_requests",
+    "hotel",
+    "meal",
+    "market_segment",
+    "distribution_channel",
+    "customer_type"
+  ],
+  "methods": {
+    "lead_time": "wasserstein",
+    "stays_in_weekend_nights": "wasserstein",
+    "stays_in_week_nights": "wasserstein",
+    "adults": "wasserstein",
+    "children": "jensenshannon",
+    "babies": "jensenshannon",
+    "is_repeated_guest": "jensenshannon",
+    "previous_cancellations": "wasserstein",
+    "adr": "wasserstein",
+    "total_of_special_requests": "wasserstein",
+    "hotel": "jensenshannon",
+    "meal": "jensenshannon",
+    "market_segment": "jensenshannon",
+    "distribution_channel": "jensenshannon",
+    "customer_type": "jensenshannon"
+  },
+  "reference_rows": 78703,
+  "windows": {
+    "validation": 12828,
+    "month 2017-01": 3681,
+    "month 2017-02": 4177,
+    "month 2017-03": 4970,
+    "sample 0": 1000,
+    "sample 1": 1000,
+    "sample 2": 1000,
+    "sample 3": 1000,
+    "sample 4": 1000,
+    "sample 5": 1000,
+    "sample 6": 1000,
+    "sample 7": 1000,
+    "sample 8": 1000,
+    "sample 9": 1000
+  },
+  "sampling": {
+    "rows": 1000,
+    "samples": 10,
+    "seed": 0
+  },
+  "rules": {
+    "share": "alert count = most columns drifted in any clean window + 1 + 1 headroom; eligible if at most a third of columns; select the smallest eligible threshold; alert share = alert count / columns, rounded down to 2 decimals",
+    "severe": "highest clean drift score x 1.5, rounded up to 2 decimals",
+    "tolerance": "worst clean violation share x 5, rounded up to 0.001, at least 0.001"
+  },
+  "by_threshold": {
+    "0.1": {
+      "max_clean_drifted": 9,
+      "max_clean_share": 0.6,
+      "alert_count": 11,
+      "alert_share": 0.73,
+      "eligible": false,
+      "windows": {
+        "validation": {
+          "drifted": 7,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "customer_type",
+            "adults",
+            "previous_cancellations",
+            "total_of_special_requests"
+          ]
+        },
+        "month 2017-01": {
+          "drifted": 9,
+          "columns": [
+            "lead_time",
+            "adr",
+            "adults",
+            "market_segment",
+            "stays_in_week_nights",
+            "stays_in_weekend_nights",
+            "customer_type",
+            "total_of_special_requests",
+            "meal"
+          ]
+        },
+        "month 2017-02": {
+          "drifted": 7,
+          "columns": [
+            "lead_time",
+            "adr",
+            "total_of_special_requests",
+            "market_segment",
+            "stays_in_week_nights",
+            "customer_type",
+            "previous_cancellations"
+          ]
+        },
+        "month 2017-03": {
+          "drifted": 5,
+          "columns": [
+            "adr",
+            "lead_time",
+            "stays_in_week_nights",
+            "previous_cancellations",
+            "customer_type"
+          ]
+        },
+        "sample 0": {
+          "drifted": 6,
+          "columns": [
+            "lead_time",
+            "adr",
+            "adults",
+            "market_segment",
+            "previous_cancellations",
+            "customer_type"
+          ]
+        },
+        "sample 1": {
+          "drifted": 9,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "meal",
+            "customer_type",
+            "previous_cancellations",
+            "total_of_special_requests",
+            "stays_in_weekend_nights",
+            "adults"
+          ]
+        },
+        "sample 2": {
+          "drifted": 6,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "customer_type",
+            "stays_in_weekend_nights",
+            "previous_cancellations"
+          ]
+        },
+        "sample 3": {
+          "drifted": 9,
+          "columns": [
+            "lead_time",
+            "adr",
+            "total_of_special_requests",
+            "market_segment",
+            "customer_type",
+            "adults",
+            "previous_cancellations",
+            "stays_in_week_nights",
+            "meal"
+          ]
+        },
+        "sample 4": {
+          "drifted": 9,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "previous_cancellations",
+            "adults",
+            "meal",
+            "stays_in_weekend_nights",
+            "customer_type",
+            "stays_in_week_nights"
+          ]
+        },
+        "sample 5": {
+          "drifted": 6,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "previous_cancellations",
+            "meal",
+            "customer_type"
+          ]
+        },
+        "sample 6": {
+          "drifted": 8,
+          "columns": [
+            "lead_time",
+            "adr",
+            "total_of_special_requests",
+            "market_segment",
+            "customer_type",
+            "stays_in_week_nights",
+            "adults",
+            "previous_cancellations"
+          ]
+        },
+        "sample 7": {
+          "drifted": 7,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "customer_type",
+            "adults",
+            "meal",
+            "previous_cancellations"
+          ]
+        },
+        "sample 8": {
+          "drifted": 6,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment",
+            "customer_type",
+            "adults",
+            "previous_cancellations"
+          ]
+        },
+        "sample 9": {
+          "drifted": 8,
+          "columns": [
+            "lead_time",
+            "adr",
+            "total_of_special_requests",
+            "stays_in_weekend_nights",
+            "customer_type",
+            "adults",
+            "market_segment",
+            "previous_cancellations"
+          ]
+        }
+      }
+    },
+    "0.15": {
+      "max_clean_drifted": 6,
+      "max_clean_share": 0.4,
+      "alert_count": 8,
+      "alert_share": 0.53,
+      "eligible": false,
+      "windows": {
+        "validation": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-01": {
+          "drifted": 6,
+          "columns": [
+            "lead_time",
+            "adr",
+            "adults",
+            "market_segment",
+            "stays_in_week_nights",
+            "stays_in_weekend_nights"
+          ]
+        },
+        "month 2017-02": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-03": {
+          "drifted": 2,
+          "columns": [
+            "adr",
+            "lead_time"
+          ]
+        },
+        "sample 0": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 1": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 2": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 3": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 4": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 5": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 6": {
+          "drifted": 3,
+          "columns": [
+            "lead_time",
+            "adr",
+            "total_of_special_requests"
+          ]
+        },
+        "sample 7": {
+          "drifted": 3,
+          "columns": [
+            "lead_time",
+            "adr",
+            "market_segment"
+          ]
+        },
+        "sample 8": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 9": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        }
+      }
+    },
+    "0.2": {
+      "max_clean_drifted": 3,
+      "max_clean_share": 0.2,
+      "alert_count": 5,
+      "alert_share": 0.33,
+      "eligible": true,
+      "windows": {
+        "validation": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-01": {
+          "drifted": 3,
+          "columns": [
+            "lead_time",
+            "adr",
+            "adults"
+          ]
+        },
+        "month 2017-02": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-03": {
+          "drifted": 2,
+          "columns": [
+            "adr",
+            "lead_time"
+          ]
+        },
+        "sample 0": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 1": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 2": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 3": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 4": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 5": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 6": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 7": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 8": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 9": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        }
+      }
+    },
+    "0.25": {
+      "max_clean_drifted": 2,
+      "max_clean_share": 0.1333,
+      "alert_count": 4,
+      "alert_share": 0.26,
+      "eligible": true,
+      "windows": {
+        "validation": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-01": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-02": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-03": {
+          "drifted": 1,
+          "columns": [
+            "adr"
+          ]
+        },
+        "sample 0": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 1": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 2": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 3": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 4": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 5": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 6": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 7": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 8": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 9": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        }
+      }
+    },
+    "0.3": {
+      "max_clean_drifted": 2,
+      "max_clean_share": 0.1333,
+      "alert_count": 4,
+      "alert_share": 0.26,
+      "eligible": true,
+      "windows": {
+        "validation": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-01": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-02": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "month 2017-03": {
+          "drifted": 0,
+          "columns": []
+        },
+        "sample 0": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 1": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 2": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 3": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 4": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 5": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 6": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 7": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 8": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        },
+        "sample 9": {
+          "drifted": 2,
+          "columns": [
+            "lead_time",
+            "adr"
+          ]
+        }
+      }
+    }
+  },
+  "max_clean_score": {
+    "overall": 0.4946,
+    "column": "lead_time",
+    "window": "month 2017-01",
+    "by_column": {
+      "lead_time": 0.4946,
+      "stays_in_weekend_nights": 0.1505,
+      "stays_in_week_nights": 0.1726,
+      "adults": 0.2043,
+      "children": 0.0487,
+      "babies": 0.0328,
+      "is_repeated_guest": 0.0588,
+      "previous_cancellations": 0.1195,
+      "adr": 0.4493,
+      "total_of_special_requests": 0.1842,
+      "hotel": 0.0276,
+      "meal": 0.1169,
+      "market_segment": 0.1739,
+      "distribution_channel": 0.0649,
+      "customer_type": 0.1389
+    }
+  },
+  "max_clean_violation": {
+    "share": 0.000201,
+    "at": {
+      "window": "month 2017-03",
+      "column": "adr",
+      "check": "out_of_range"
+    }
+  },
+  "selected": {
+    "threshold": 0.2,
+    "alert_share": 0.33,
+    "severe_threshold": 0.75,
+    "tolerance": 0.002,
+    "clean_windows_alerting": []
+  },
+  "validation_at_selected": {
+    "reference_rows": 78703,
+    "current_rows": 12828,
+    "threshold": 0.2,
+    "alert_share": 0.33,
+    "severe_threshold": 0.75,
+    "columns": 15,
+    "drifted": 2,
+    "share_drifted": 0.1333,
+    "share_alert": false,
+    "alert": false,
+    "drifted_columns": [
+      "lead_time",
+      "adr"
+    ],
+    "severe_columns": [],
+    "scores": {
+      "lead_time": 0.3831,
+      "stays_in_weekend_nights": 0.0856,
+      "stays_in_week_nights": 0.0815,
+      "adults": 0.1095,
+      "children": 0.0098,
+      "babies": 0.0112,
+      "is_repeated_guest": 0.0399,
+      "previous_cancellations": 0.1094,
+      "adr": 0.3607,
+      "total_of_special_requests": 0.1068,
+      "hotel": 0.004,
+      "meal": 0.0981,
+      "market_segment": 0.1293,
+      "distribution_channel": 0.0375,
+      "customer_type": 0.1188
+    },
+    "methods": {
+      "lead_time": "wasserstein",
+      "stays_in_weekend_nights": "wasserstein",
+      "stays_in_week_nights": "wasserstein",
+      "adults": "wasserstein",
+      "children": "jensenshannon",
+      "babies": "jensenshannon",
+      "is_repeated_guest": "jensenshannon",
+      "previous_cancellations": "wasserstein",
+      "adr": "wasserstein",
+      "total_of_special_requests": "wasserstein",
+      "hotel": "jensenshannon",
+      "meal": "jensenshannon",
+      "market_segment": "jensenshannon",
+      "distribution_channel": "jensenshannon",
+      "customer_type": "jensenshannon"
+    }
+  }
+}
