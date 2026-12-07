@@ -1,0 +1,17 @@
+ALERT  drift_severe                           rejected      0/27859  clean (control)
+ALERT  quality,drift_severe                   rejected      0/27859  adr in cents (x100), 5% of rows
+ALERT  quality,drift_severe                   rejected      0/27859  adr in cents (x100), all rows
+ALERT  quality,drift_severe                   rejected      0/27859  lead_time in hours (x24), all rows
+ALERT  api_rejected,drift_severe              rejected   1392/27859  negative adults, 5% of rows
+ALERT  drift_severe,drift_share               rejected      0/27859  swap weekend and week nights
+ALERT  api_rejected,drift_severe              rejected  11232/27859  swap lead_time and adr
+ALERT  quality,drift_severe,drift_share       rejected      0/27859  swap market_segment and distribution_channel
+ALERT  drift_severe,drift_share               rejected      0/27859  swap adults and children
+ALERT  api_rejected                           rejected  27859/27859  adr column dropped
+ALERT  api_rejected                           rejected  27859/27859  lead_time renamed to leadTime
+ALERT  api_rejected                           rejected  27859/27859  lead_time sent as text ('12 days')
+ALERT  quality,drift_severe                   rejected      0/27859  hotel names upper-case
+ALERT  quality,drift_severe                   rejected      0/27859  unknown meal code, 5% of rows
+ALERT  api_rejected,drift_severe              rejected   5572/27859  lead_time missing, 20% of rows
+ALERT  api_rejected                           rejected  27859/27859  customer_type missing, all rows
+wrote docs/production_check_test.json
