@@ -62,6 +62,22 @@ class Observability:
         self.log_path = log_path
         self._lock = threading.Lock()
 
+    def start_series(self, columns, semver: str) -> None:
+        """Create every labeled series at 0 before the first request.
+
+        Prometheus computes rate() and increase() from the difference between two scrapes. A
+        labeled series that first appears already at, say, 12,828 (one batch of upper-case
+        hotel names, all scored between two scrapes) has no earlier sample, so its whole jump
+        is invisible: the rate stays 0 and the alert on it never fires. Starting each series
+        at 0 when the app starts makes the first burst count.
+        """
+        for endpoint in ("/predict", "/predict_batch"):
+            self.rejected.labels(endpoint)
+        for column in columns:
+            self.unseen.labels(column=column)
+        for label in ("0", "1"):
+            self.predictions.labels(label=label, semver=semver)
+
     def check_writable(self) -> None:
         """Create the log's folder and open the log for appending; raise if that fails.
 

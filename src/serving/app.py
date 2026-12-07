@@ -74,6 +74,7 @@ def create_app(
             )
         app.state.champion = champion
         app.state.known = known_categories(champion.model)
+        obs.start_series(app.state.known, champion.semver)  # so first bursts show in rate()
         obs.check_writable()  # RuntimeError if the log cannot be written: do not start
         yield
 

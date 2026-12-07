@@ -109,3 +109,17 @@ def test_building_the_app_creates_no_log_folder(uri, tmp_path):
     log = tmp_path / "logs" / "predictions.jsonl"
     create_app(uri, NAME, prediction_log=log)
     assert not log.parent.exists()
+
+
+def test_labeled_series_start_at_zero_before_any_request(served):
+    """A series that first appears mid-burst hides that burst from rate(); see start_series."""
+    client, _ = served
+    text = client.get("/metrics").text
+    for line in (
+        'api_rejected_requests_total{endpoint="/predict"} 0.0',
+        'api_rejected_requests_total{endpoint="/predict_batch"} 0.0',
+        'unseen_category_total{column="hotel"} 0.0',
+        'unseen_category_total{column="meal"} 0.0',
+    ):
+        assert line in text, line
+    assert 'predictions_total{label="1",semver=' in text
