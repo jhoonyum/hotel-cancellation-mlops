@@ -180,7 +180,7 @@ docs/                                 findings, checklist, split manifest, figur
 | Hoon | jhoonyum | Data, evaluation design and baselines (stage 1) | Verified ingestion, time-based split and test isolation, EDA, leakage audit and feature set, metric, cost ratio and threshold, CI (#1, #2, #4); metric series fixes (#17, #18); reviews of #5–#22 |
 | Abdul | AbdulAlbaqami | Pipeline, tracking and serving (stages 2–3) | MLflow tracking, model registry with semver, Prefect flow, Optuna tuning, FastAPI service, Docker and compose (#5–#8, #11, #12); test-split run and performance from the prediction log (#19, #21) |
 | Szuyu | sppoee | Deployment and DevOps | Prediction log and Prometheus `/metrics` (#10), Prometheus and Grafana in compose with alert rules (#16) |
-| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), production check through the API (#15), baseline validation and stage 5 on the test split (#20, #22); first Grafana dashboard draft |
+| Shenna (Xunan) Lu | shennalu627 | Monitoring and drift | Evidently drift report and calibration (#9), input quality checks, severe drift rule and stress test (#14), production check through the API (#15), baseline validation and stage 5 on the test split (#22); prediction-log byte ranges per batch (#20, open); first Grafana dashboard draft |
 
 All four: slides, final presentation, pull request reviews.
 
