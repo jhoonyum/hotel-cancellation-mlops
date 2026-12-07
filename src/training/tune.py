@@ -48,7 +48,7 @@ from src.training.train import (
 )
 
 N_TRIALS = 30
-SEED = 0  # same seed, same data: the same sequence of trials and the same winner
+SEED = 0  # same seed and data on the same machine: same trials, same winner (README)
 
 
 def suggest_params(trial: optuna.Trial) -> dict:

@@ -78,7 +78,7 @@ target not 0/1) and counts, but keeps, suspicious rows such as a negative price 
 guests (`docs/eda_findings.md`, section 2). The counts are attached to the flow run and tagged on every
 MLflow run, together with the Prefect flow run id.
 
-With `--tune`, an Optuna search (fixed seed, so the same data gives the same winner) tries 30 settings of
+With `--tune`, an Optuna search with a fixed seed tries 30 settings of
 the gradient-boosting classifier, each trial a child MLflow run under one `tune_hgb` run, and maximizes
 validation PR-AUC. The best settings are refit as one more candidate, `hgb_tuned`, logged with four charts
 (precision-recall curve, cost by threshold, confusion matrix, permutation importance). Only the classifier's
@@ -87,10 +87,15 @@ and registration still use validation cost at r = 2: the tuned model costs 248.4
 against 255.5 for the untuned one and is registered as v1.1.0. Both numbers are measured on the validation
 rows used to choose the model, so they are optimistic; the test split gives the honest number.
 
+The seed makes a rerun on the same machine pick the same settings, but not a run on another machine:
+floating-point and threading differences in the boosting fits change the search path (on a 2-core Linux
+machine the tuned model had threshold 0.76 and cost 250.3). The reference champion for the production
+check is therefore one registered v1.1.0 (threshold 0.74, cost 248.4), not a rerun.
+
 To watch runs in the Prefect UI, start `prefect server start` in another terminal and
 `export PREFECT_API_URL=http://127.0.0.1:4200/api` before running the flow (UI at http://127.0.0.1:4200).
-Without a server, Prefect starts a temporary one for the run. Screenshots of a run:
-[steps](docs/figures/prefect_flow_run.png), [attached tables](docs/figures/prefect_artifacts.png).
+Without a server, Prefect starts a temporary one for the run. Screenshots of runs, MLflow and the
+registry are in [`docs/screenshots/`](docs/screenshots/).
 
 ## Run with Docker
 
@@ -100,14 +105,18 @@ champion into the server.
 
 ```bash
 docker compose up -d mlflow       # MLflow server and registry, UI at http://localhost:5000
-python -m flows.training_flow --tune --register --tracking-uri http://localhost:5000
+python -m flows.training_flow --register --tracking-uri http://localhost:5000         # v1.0.0: untuned
+python -m flows.training_flow --tune --register --tracking-uri http://localhost:5000  # v1.1.0: tuned
 docker compose up -d --build api  # the API, docs at http://localhost:8000/docs
 curl http://localhost:8000/health
 docker compose down               # stop; the registry stays in the mlflow-data volume (down -v deletes it)
 ```
 
-The API loads the champion when it starts and refuses to start while the registry has none
-(`docker compose logs api` shows why). After registering a new champion, run `docker compose restart api`.
+On an empty registry the first winner becomes v1.0.0, so the two training runs rebuild the same version
+history (v1.0.0 untuned, v1.1.0 tuned); the tuned settings can differ slightly between machines (see
+Training pipeline). The API loads the champion when it starts and refuses to start
+while the registry has none (`docker compose logs api` shows why). After registering a new champion, run
+`docker compose restart api`.
 The server's registry is separate from the local `mlflow.db` used by the Quickstart commands.
 
 ## Repository layout
