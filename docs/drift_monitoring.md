@@ -96,3 +96,25 @@ as reference, which includes summer 2016, so it may be milder, but 2017 prices a
 What we will do: report the full test window as the baseline. If per-month windows are shown, an `adr`-only
 severe alert in July or August is expected and is not a failure. The levels will not be retuned on the test
 split; a seasonal reference (same months of the previous year) is the fix to propose for production.
+
+## What happened on the test split
+
+Run once on 2026-12-06 (`docs/production_check_test.json`, #21): reference all of train, current the whole
+clean test split (27,859 bookings, April to August 2017), as scored by the deployed API.
+
+| Column | Score | Rule |
+|---|---|---|
+| `adr` | **0.7535** | severe (0.75) fires |
+| `lead_time` | 0.2665 | drifts (0.2) |
+| `total_of_special_requests` | 0.2582 | drifts (0.2) |
+| all others | below 0.2 | |
+
+Three of 15 columns drift, so the share rule (5 of 15) stays silent. The severe rule fires on `adr`, by
+0.0035.
+
+Against what was written above before the run: the seasonal `adr` alert happened, but on the whole window,
+not only on single summer months. The note said the full-train reference "may be milder, but 2017 prices
+are higher again", and the higher prices won. `total_of_special_requests` is new: it never drifted in the
+January-to-March calibration windows. As planned, the levels stay as they are. The fix to propose is a
+seasonal reference (the same months a year earlier), so that summer prices stop tripping the severe rule.
+How the corruptions read against this baseline is in `docs/stress_test.md`, "On the test split".

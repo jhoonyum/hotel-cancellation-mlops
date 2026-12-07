@@ -27,6 +27,11 @@ There are two kinds of monitoring here:
 Rejections are counted per request, not per booking, so one bad row rejects a whole batch. A per-booking
 rejection count would be a useful extra metric in the API.
 
+On the test-split run (2026-12-06, screenshots `docs/screenshots/test_run_*.png`), FlaggedShareOutOfRange
+fired (23.0% over the hour, all batches; the clean batch alone flagged 21.3%), and the rejection and
+unseen-category alerts stayed pending because the run was shorter than their `for:`. Details:
+`docs/stress_test.md`, "Live monitoring during the run".
+
 ## Running it
 
 The `prometheus` and `grafana` services are in `docker-compose.yml`. After the API is up:

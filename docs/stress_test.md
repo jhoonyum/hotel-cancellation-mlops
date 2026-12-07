@@ -128,4 +128,62 @@ All 15 alert and the control stays silent. What changes from the offline dry run
   through are clean, so quality and drift are silent; only api_rejected fires.
 
 This used validation data. The production run is the same command with `--split test --confirm-holdout`
-(and `--log` once #10 is merged); `load_holdout` refuses to read `data/holdout/` without that confirmation.
+and `--log` (next section); `load_holdout` refuses to read `data/holdout/` without that confirmation.
+
+## On the test split (the production run)
+
+Numbers: `docs/production_check_test.json` and `docs/production_check_test_output.txt` (#21). Run once, on
+2026-12-06, on the docker compose stack: the API served the frozen champion v1.1.0 (registry version 2,
+threshold 0.74, run `46fe3c84`), every batch was read back from the prediction log (#10), and Prometheus
+and Grafana (#16) ran alongside. The command was the rehearsal's with `--split test --confirm-holdout`. Each
+batch is the 27,859 test bookings (April to August 2017). Nothing was retuned on these results.
+
+| Scenario | Rejected by the API | Rules that fire | What the clean batch does not have |
+|---|---|---|---|
+| clean test (control) | 0 of 27,859 | severe (`adr` 0.754) | (the baseline) |
+| `adr` x100, 5% / all rows | 0 | quality, severe | quality (`adr` out of range); `adr` 14.1 / 270 |
+| `lead_time` x24, all rows | 0 | quality, severe | quality; `lead_time` 28.3 |
+| negative `adults`, 5% of rows | 1,392 (`adults`) | api_rejected, severe | api_rejected |
+| swap weekend and week nights | 0 | severe, share | share (5 columns); weekend nights 1.79 |
+| swap `lead_time` and `adr` | 11,232 (`lead_time`) | api_rejected, severe | api_rejected |
+| swap `market_segment` and `distribution_channel` | 0 | quality, severe, share | quality (unseen categories), share |
+| swap `adults` and `children` | 0 | severe, share | share; `adults` 2.75 |
+| `adr` dropped, `lead_time` renamed, `lead_time` as text | all 27,859 | api_rejected | api_rejected |
+| `hotel` upper-case | 0 | quality, severe | quality (unseen `hotel`); `hotel` 0.83 |
+| unknown `meal` code, 5% of rows | 0 | quality, severe | quality (unseen `meal`) |
+| `lead_time` missing, 20% of rows | 5,572 (`lead_time`) | api_rejected, severe | api_rejected |
+| `customer_type` missing, all rows | all 27,859 | api_rejected | api_rejected |
+
+What the test split shows:
+
+- **All 15 corruptions alert, and so does the clean control.** Clean summer `adr` scores 0.754 against the
+  severe level of 0.75, the seasonal alert written down before the run (`docs/drift_monitoring.md`). On
+  this split, "it alerted" no longer separates corrupted from clean data.
+- **Every corruption still fires something the clean batch does not**: a quality issue, API rejections, the
+  share rule, or a severe score on a column other than `adr`. Read against the clean baseline, monitoring
+  tells all 15 apart from clean summer traffic.
+- **The share rule fires for three swaps here, against one on validation.** Clean summer data already drifts
+  on 3 columns (`adr`, `lead_time` 0.27, `total_of_special_requests` 0.26), so a swap only has to add two
+  more to reach 5 of 15. Part of that is the season, not the corruption.
+- **Rejections scale with the data, as expected:** 1,392 is 5.0% and 5,572 is 20.0% of 27,859. The
+  `lead_time` and `adr` swap loses 11,232 rows (40%, against 39% on validation).
+
+### Live monitoring during the run
+
+Screenshots in `docs/screenshots/test_run_*.png` (#21): the Prometheus target, the Grafana dashboard as the
+run ended and 10 minutes later, and the alerts.
+
+- **InputRejectionsHigh** (pending 21:10:51 to 21:15:36) and **UnseenCategoriesHigh** (pending 21:10:51 to
+  21:25:36) did not fire: the batches went through in a few minutes, so the conditions cleared before their
+  `for:` durations (5 and 15 minutes). The offline check above caught both kinds of problem. For short bursts
+  like this run, the `for:` durations are too long.
+- **FlaggedShareOutOfRange fired at 21:40:39**: 23.0% of the bookings scored in the hour were flagged,
+  against the 20% upper limit. That figure covers every batch, corrupted ones included; the clean batch alone
+  flagged 21.3% (`docs/production_performance_test.json`, #19), also above the limit. The band was set from
+  v1.0.0's 9.9% on validation; v1.1.0 flags 12.7% there, and summer has more cancellations (41.1% against
+  33.4%). Reported as is. For production, the band should come from the serving champion on new clean data.
+- The prediction log missed nothing: 0 log write errors, and every batch's log lines matched what the API
+  scored.
+
+Model performance on the same clean batch (#19): cost 318.0 per 1,000 bookings against 411.5 for flagging
+nothing (22.7% saved; 25.6% on validation), PR-AUC 0.771 (0.737 on validation).
