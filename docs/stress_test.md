@@ -186,4 +186,7 @@ run ended and 10 minutes later, and the alerts.
   scored.
 
 Model performance on the same clean batch (#19): cost 318.0 per 1,000 bookings against 411.5 for flagging
-nothing (22.7% saved; 25.6% on validation), PR-AUC 0.771 (0.737 on validation).
+nothing (22.7% saved; 25.6% on validation), PR-AUC 0.771 (0.737 on validation). The relative saving fell
+because false alarms tripled at the frozen 0.74 threshold: the false-positive rate rose from 2.1% to 6.8%
+and precision fell from 0.89 to 0.81. False alarms account for 52.1 of the 69.6 rise in cost per 1,000
+bookings. That is the model-side half of what FlaggedShareOutOfRange caught.
