@@ -19,7 +19,7 @@ from two Portuguese hotels, arrivals 2015-07-01 to 2017-08-31. Target: `is_cance
 | Model registry: `hotel-cancellation-model`, `champion` alias, semver tags | in progress: v1.0.0 = untuned gradient boosting (cost 255.5), v1.1.0 = tuned (cost 248.4) |
 | Orchestration (Prefect): one flow from the raw file to the registry, with data checks | in progress, see Training pipeline |
 | Prediction API (FastAPI): `/health`, `/predict`, `/predict_batch` | in progress, runs locally and in Docker (see Run with Docker) |
-| Monitoring and drift simulation | in progress: offline drift report and input quality checks with calibrated alerts, stress test dry run on validation, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md) and [`docs/stress_test.md`](docs/stress_test.md) |
+| Monitoring and drift simulation | done: drift report and input quality checks with alerts calibrated on clean data, Prometheus and Grafana, baseline validation and stress test on the test split through the deployed API, see [`docs/drift_monitoring.md`](docs/drift_monitoring.md), [`docs/stress_test.md`](docs/stress_test.md) and [`docs/dashboard.md`](docs/dashboard.md) |
 
 Requirement-by-requirement status against the syllabus: [`docs/syllabus_checklist.md`](docs/syllabus_checklist.md).
 
