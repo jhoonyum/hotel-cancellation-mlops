@@ -319,7 +319,7 @@
           },
           "refId": "A",
           "expr": "sum by (le) (increase(prediction_probability_bucket[1h]))",
-          "legendFormat": "≤ {{le}}"
+          "legendFormat": "\u2264 {{le}}"
         }
       ],
       "fieldConfig": {
@@ -408,6 +408,53 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "title": "Prediction log write errors",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Scored bookings the API could not write to the prediction log (the prediction was still returned). Should be 0: the batch drift and quality checks read this log, so lost lines are bookings they never see. Alert: PredictionLogWriteErrors.",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(prediction_log_errors_total[5m]))",
+          "legendFormat": "lines lost per 5 min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
         },
         "overrides": []
       },

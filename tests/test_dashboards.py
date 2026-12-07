@@ -20,6 +20,7 @@ COUNTERS = {
     "api_rejected_requests_total",
     "predictions_total",
     "unseen_category_total",
+    "prediction_log_errors_total",
 }
 HISTOGRAMS = {"api_request_seconds", "prediction_probability"}
 KNOWN = (

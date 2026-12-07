@@ -22,6 +22,7 @@ There are two kinds of monitoring here:
 | UnseenCategoriesHigh | unseen category values in more than 0.2% of scored bookings for 15 min | same tolerance; 0 on clean validation |
 | FlaggedShareOutOfRange | share flagged as likely cancellations outside 5% to 20% for 30 min | half to double the clean rate: 9.9% on validation (8.4% to 10.7% by month) |
 | PredictLatencyHigh | p95 latency of `/predict` above 0.5 s for 10 min | a starting value, not measured yet |
+| PredictionLogWriteErrors | any scored booking not written to the prediction log, for 1 min | critical: the batch checks read the log, so lost lines go unmonitored. Tested with the log made read-only: the API kept answering and counted every lost line |
 
 Rejections are counted per request, not per booking, so one bad row rejects a whole batch. A per-booking
 rejection count would be a useful extra metric in the API.

@@ -93,3 +93,14 @@ groups:
         annotations:
           summary: "95th percentile latency of /predict above 0.5 s"
           description: "p95 over 5 minutes: {{ $value | humanizeDuration }}."
+
+      - alert: PredictionLogWriteErrors
+        # The API still answers when a log write fails (PR #10), so this counter is the only
+        # sign. The batch checks read the log, and the production check stops on missing lines.
+        expr: sum(increase(prediction_log_errors_total[5m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The API cannot write to the prediction log"
+          description: "{{ $value | humanize }} scored bookings lost from the log in 5 minutes. Check that logs/ is writable (mkdir -p logs && chmod 777 logs)."
