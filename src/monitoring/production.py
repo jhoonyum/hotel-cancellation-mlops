@@ -141,17 +141,23 @@ def log_size(path: Path | None) -> int:
     return path.stat().st_size if path is not None and path.exists() else 0
 
 
-def read_prediction_log(path: Path, offset: int = 0) -> pd.DataFrame:
+def read_prediction_log(path: Path, offset: int = 0, end: int | None = None) -> pd.DataFrame:
     """Bookings logged by the API (PR #10: one JSON object per line, the booking under
-    "booking"), from byte `offset` on, with the log's ts, semver, probability and label."""
-    rows = []
-    with Path(path).open() as f:
+    "booking"), from byte `offset` up to byte `end` (default: the end of the file), with the
+    log's ts, semver, probability and label.
+
+    A batch's `log_bytes` from check_one is such a range: read_prediction_log(path, *range)
+    returns exactly the lines that batch added, whatever was in the log before the run.
+    """
+    with Path(path).open("rb") as f:
         f.seek(offset)
-        for line in f:
-            if line.strip():
-                entry = json.loads(line)
-                rows.append(entry["booking"] | {f"log_{k}": entry.get(k) for k in
-                                               ("ts", "semver", "probability", "label")})
+        data = f.read() if end is None else f.read(end - offset)
+    rows = []
+    for line in data.decode().splitlines():
+        if line.strip():
+            entry = json.loads(line)
+            rows.append(entry["booking"] | {f"log_{k}": entry.get(k) for k in
+                                           ("ts", "semver", "probability", "label")})
     return pd.DataFrame(rows)
 
 
@@ -202,8 +208,10 @@ def check_one(
     """Send one batch, read back what was scored, and run the monitor on it."""
     offset = log_size(log_path)
     sent = send(client, batch)
+    log_bytes = None
     if log_path is not None:
-        scored = read_prediction_log(log_path, offset) if log_path.exists() else pd.DataFrame()
+        log_bytes = [offset, log_size(log_path)]
+        scored = read_prediction_log(log_path, *log_bytes) if log_path.exists() else pd.DataFrame()
         source = "prediction log"
         if len(scored) != len(sent.accepted):
             # A failed write still returns the prediction (PR #10 counts it in
@@ -231,6 +239,7 @@ def check_one(
         "monitored_rows": len(scored),
         "monitored_from": source,
         "log_matches_api": None if log_path is None else True,  # a mismatch stops the check
+        "log_bytes": log_bytes,  # [start, end) of this batch's lines in the log, or None
         "monitor": monitor,
     }
 
